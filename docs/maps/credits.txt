@@ -1,0 +1,23 @@
+Earth imagery
+
+day.jpg · 5400 × 2700
+NASA Earth Observatory. Blue Marble Next Generation with topography, August 2004.
+Produced by Reto Stöckli, NASA Goddard Space Flight Center.
+https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography/
+
+night.jpg · 3600 × 1800
+NASA Earth Observatory. Black Marble 2016, color map by Joshua Stevens,
+using Suomi NPP VIIRS data from Miguel Román, NASA Goddard Space Flight Center.
+https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/
+
+clouds.jpg · 4096 × 2048
+Daily Cloud Maps, Matt Eason, 27 July 2022. Released under CC0 1.0.
+https://github.com/matteason/daily-cloud-maps/releases/tag/2022-07-27
+https://creativecommons.org/publicdomain/zero/1.0/
+We acknowledge the use of imagery provided by services from NASA's Global
+Imagery Browse Services (GIBS), part of NASA's Earth Observing System Data
+and Information System (EOSDIS).
+
+The globe combines imagery from different dates for illustration.
+NASA media usage guidelines apply to the NASA imagery.
+https://www.nasa.gov/nasa-brand-center/images-and-media/

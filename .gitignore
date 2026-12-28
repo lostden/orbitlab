@@ -1,0 +1,6 @@
+OrbitLab 3D.html
+node_modules/
+.openai/
+.env
+.DS_Store
+Thumbs.db

@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#04070e">
+  <meta name="description" content="Follow a satellite down from 400 km. Rotate the spacecraft, change its orbit and test atmospheric drag in a 3D orbital decay simulator.">
+  <title>OrbitLab · Orbital decay in 3D</title>
+  <link rel="icon" type="image/svg+xml" href="mark.svg">
+  <link rel="preload" as="font" type="font/woff2" href="assets/inter-latin.woff2" crossorigin>
+  <link rel="stylesheet" href="lab.css">
+  <link rel="stylesheet" href="site.css">
+</head>
+<body data-page="overview">
+<header id="mast">
+  <a class="brand" href="#overview" aria-label="OrbitLab home"><img src="mark.svg" alt="" width="43" height="43">OrbitLab</a>
+  <nav id="navigation" aria-label="Main">
+    <a href="#overview" aria-current="page">Overview</a>
+    <a href="#simulator" id="simulationTab">Simulator</a>
+    <a href="#experiments" id="studyTab">Experiments</a>
+    <a href="#research">Research</a>
+  </nav>
+  <div class="headerEnd">
+    <a class="paper" href="orbitlab-report.pdf" target="_blank" rel="noopener" data-icon="book">Read report</a>
+    <button id="menu" aria-expanded="false" aria-controls="navigation" aria-label="Open menu"><span></span><span></span></button>
+  </div>
+</header>
+<main id="story">
+  <section id="theater" aria-label="A satellite's journey from 400 to 120 kilometres">
+    <div id="homeStage" class="skySlot">
+      <div id="sky">
+        <div class="planB"><img src="assets/satellite.svg" alt="" draggable="false"></div>
+        <canvas id="cosmos" aria-label="Interactive 3D satellite and Earth. Drag to rotate, or use the arrow keys." tabindex="0"></canvas>
+      </div>
+    </div>
+    <div class="intro caption" id="opening">
+      <h1>Orbital<br> decay<span>.</span></h1>
+      <p>See how atmospheric drag brings a satellite back to Earth.</p>
+      <div class="cta"><a href="#simulator" class="mainAction" data-icon="play">Launch simulator</a><a href="#experiments" class="secondAction">Experiments</a></div>
+    </div>
+    <section class="caption beat" id="drag">
+      <span class="day">Day 119 &nbsp;·&nbsp; 350 km</span>
+      <h2>Even here,<br> there’s air<span>.</span></h2>
+      <p>At 400 km, a 100 kg satellite loses about 277 metres of altitude a day. It takes 119 days to fall the first 50 km.</p>
+    </section>
+    <section class="caption beat" id="fall">
+      <span class="day">Day 165 &nbsp;·&nbsp; 300 km</span>
+      <h2>A tighter<br> orbit<span>.</span></h2>
+      <p>By 300 km, the satellite has used up 88% of its time in orbit. The air is denser here. It’s now losing almost 2 km a day.</p>
+    </section>
+    <section class="caption beat" id="finale">
+      <span class="day">Day 187 &nbsp;·&nbsp; 120 km</span>
+      <h2>Back to<br> Earth<span>.</span></h2>
+      <p>The last 80 km take less than a day. Our model stops at 120 km, where reentry begins. What would change with a heavier satellite?</p>
+      <div class="cta"><a href="#simulator" class="mainAction" data-icon="play">Launch simulator</a></div>
+    </section>
+    <div class="callout" aria-hidden="true"><span id="sceneHeight">400 km</span><span id="above">Altitude</span></div>
+    <div class="storyBar">
+      <button id="descend"><i class="mouse"></i><span>Scroll to descend</span></button>
+      <div class="chapters" aria-label="Jump to altitude">
+        <button aria-label="400 km" aria-current="step"></button><button aria-label="350 km"></button><button aria-label="300 km"></button><button aria-label="120 km"></button>
+      </div>
+      <div class="inspect">
+        <button class="restore" id="turn" title="Reset 3D view" aria-label="Reset 3D view"><svg class="icon" viewBox="0 0 24 24"><path d="M7 7C4 8 2 9 2 12c0 4 7 5 10 5s10-1 10-5q0-3-5-5M9 14l3 3-3 3M12 4v6"/></svg><span>Drag to rotate</span></button>
+        <button id="motion" aria-label="Pause motion" title="Pause motion" data-icon="pause"></button>
+      </div>
+    </div>
+  </section>
+</main>
+<main id="lab" hidden class="wrap dashboard">
+  <div class="labTitle row"><h1 id="labTitle">Simulator</h1><div class="actions"><button id="guideButton" data-icon="book">Model guide</button><button class="btn export" data-icon="download" id="exportButton">Export CSV</button></div></div>
+  <section id="simulation" aria-label="Orbital decay simulation">
+    <div class="panel overview">
+      <div class="scene">
+        <div id="labStage" class="skySlot"></div>
+        <div class="viewSwitch"><button id="switchCamera" data-icon="orbit">Globe view</button><button class="restore" aria-label="Reset 3D view" title="Reset 3D view" data-icon="reset"></button>
+          <button id="expand" title="Expand simulation" aria-label="Expand simulation" aria-pressed="false">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg>
+          </button>
+        </div>
+        <div class="headline">
+          <div class="eyebrow"><i class="signal"></i>Estimated lifetime</div>
+          <div class="lifetime" id="lifetime" aria-live="polite"></div>
+          <div id="orbits"></div>
+        </div>
+        <dl class="telemetry">
+          <div><dt data-icon="altitude">Altitude</dt><dd id="altitude"></dd></div>
+          <div><dt data-icon="speed">Orbital speed</dt><dd id="speed"></dd></div>
+          <div><dt data-icon="down">Decay rate</dt><dd id="loss"></dd></div>
+          <div><dt data-icon="timer">Orbit period</dt><dd id="period"></dd></div>
+        </dl>
+      </div>
+      <div class="player">
+        <button id="play" class="round" aria-label="Play simulation" title="Play simulation"><span data-icon="play"></span></button>
+        <button id="restart" aria-label="Return to start" title="Return to start" data-icon="rewind"></button>
+        <span class="clock" id="currentTime"></span>
+        <input id="seek" type="range" min="0" max="10000" value="0" step="1" aria-label="Elapsed simulation time">
+        <span id="endTime"></span>
+        <label class="select slim"><select id="rate" aria-label="Playback speed">
+          <option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option>
+          <option value="2">2×</option><option value="5">5×</option>
+        </select></label>
+      </div>
+    </div>
+    <section class="panel plotCard">
+      <div class="row plotHead">
+        <h2 data-icon="chart">Orbital decay</h2>
+        <div class="actions">
+          <label class="select"><select id="metric" aria-label="Plot variable">
+            <option value="altitudeKm">Altitude</option><option value="speedKmS">Orbital speed</option><option value="lossMDay">Decay rate</option><option value="densityKgM3">Air density</option><option value="periodMin">Orbit period</option>
+          </select></label>
+          <button id="pin" class="btn" data-icon="pin" title="Keep this curve on the chart while changing the parameters">Pin run</button>
+        </div>
+      </div>
+      <div class="comparison" id="comparison" hidden></div>
+      <div class="plot" id="plot">
+        <svg id="chart" role="img" aria-label="Orbital decay as a function of elapsed time"></svg>
+        <div id="hover" class="tooltip" hidden></div>
+      </div>
+    </section>
+  </section>
+  <section id="study" class="panel" aria-labelledby="studyTitle" hidden>
+    <div class="row studyHead">
+      <h2 id="studyTitle" data-icon="flask">Lifetime experiments</h2>
+      <label class="select"><select id="variable" aria-label="Variable to change"></select></label>
+    </div>
+    <p id="studyQuestion"></p>
+    <div class="plot" id="sweepPlot">
+      <svg id="sweepChart" role="img" aria-label="Lifetime under different initial conditions"></svg>
+      <div id="sweepTip" class="tooltip" hidden></div>
+    </div>
+    <p class="observation" id="finding"></p>
+    <div class="tableArea">
+      <table>
+        <thead><tr><th id="variableName"></th><th>Lifetime</th><th>vs. current</th><th>Orbits</th><th><span class="sr">Actions</span></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </section>
+  <aside class="panel parameters" aria-labelledby="paramTitle" id="parameters">
+    <div class="row">
+      <h2 data-icon="tune" id="paramTitle">Parameters</h2>
+      <button id="reset" data-icon="reset" title="Restore the default satellite and model settings">Reset</button>
+    </div>
+    <div class="preset">
+      <label for="preset">Satellite preset</label>
+      <div class="select" data-icon="sat"><select id="preset">
+        <option value="small">Small satellite</option>
+        <option value="cube">3U CubeSat</option>
+        <option value="imager">Earth imager</option>
+        <option value="sail">Drag sail</option>
+        <option value="custom">Custom</option>
+      </select></div>
+    </div>
+    <div id="fields"></div>
+    <div class="derived"><span>Ballistic coefficient</span><strong id="bc"></strong></div>
+  </aside>
+  <div class="foot">
+    <span data-icon="info">Near-circular orbit · U.S. Standard Atmosphere 1976 · Reentry at 120 km</span>
+    <span id="notice" role="status"></span>
+  </div>
+</main>
+<dialog id="guide" aria-labelledby="guideTitle">
+  <div class="row"><h2 id="guideTitle" data-icon="book">Model guide</h2><button aria-label="Close guide" data-icon="close" id="closeGuide"></button></div>
+  <article>
+    <h3>How long does a satellite stay in orbit?</h3>
+    <p>OrbitLab estimates how long an unpowered satellite takes to descend to 120 km. This is a conventional reentry boundary. The calculation stops there, before breakup or impact.</p>
+    <p>Start with <b>Small satellite</b> and press <b>Pin run</b>. Double the area from 1 to 2 m². The satellite intercepts twice as much air at the same speed, cutting the modeled lifetime in half. Open <b>Experiments</b> to vary one parameter across several runs.</p>
+    <h3>Reading the simulation</h3>
+    <p>Press play, drag the timeline or select a point on the chart. At 1× the full lifetime plays in 24 seconds. Drag the spacecraft to inspect it. Switch to Globe view to see the orbit shrink. Satellite size, altitude and motion are illustrated at exaggerated scales. The orbit ring shows the change in radius, and its marker shows a representative orbital phase. It does not track real locations. The readings change with time. The large number always shows the full lifetime.</p>
+    <p>Use the number boxes for precise values. The mass, area and density sliders use logarithmic scales. Presets are illustrative designs. A warning flags cases under 10 revolutions as a practical caution for rapid decay.</p>
+    <p>Decay rate is the instantaneous altitude loss expressed per day, even where only minutes remain. The chart uses a logarithmic scale for density and decay rate. A pinned curve remains fixed until unpinned. CSV export includes the curves in view or the full experiment table.</p>
+    <h3>Physics of the descent</h3>
+    <p>Drag removes energy from the orbit. As the orbit shrinks, the circular speed increases and the period falls. Denser air at lower altitudes accelerates the descent.</p>
+    <div class="formula">a = R<sub>⊕</sub> + h &nbsp; &nbsp; v = √(μ / a)<br>B = m / (C<sub>D</sub> A) &nbsp; &nbsp; da/dt = −ρ √(μ a) / B</div>
+    <p>The radius <i>a</i> combines Earth's mean radius (6,371 km) and altitude <i>h</i>. The gravitational parameter <i>μ</i> is 3.9860 × 10¹⁴ m³/s². Mass <i>m</i>, projected area <i>A</i> and drag coefficient <i>C<sub>D</sub></i> determine the ballistic coefficient <i>B</i>. Larger values of <i>B</i> mean slower decay.</p>
+    <p>Air density <i>ρ</i> comes from log-linear interpolation of a standard atmosphere at 10 km intervals, scaled by the density control. We use Simpson’s rule on altitude intervals of at most 0.5 km to integrate elapsed time and the number of orbits.</p>
+    <h3>How reliable is the result?</h3>
+    <p>For the default case, a separate fourth-order Runge–Kutta simulation of position and velocity gives 187.085 days, about 14 minutes longer than this model. Both use the same idealized atmosphere. Agreement checks the numerical approximation only.</p>
+    <p>Real density varies with solar activity, location and time. This model assumes a stationary atmosphere, a spherical Earth, a nearly circular orbit and constant spacecraft properties. It omits thrust, winds and other perturbations. The approximation is weakest when descent is fast. Very long lifetimes are mathematical extrapolations. Use this for learning and sensitivity studies only.</p>
+    <h3>References</h3>
+    <p class="refs"><a href="https://www.pdas.com/bigtables.html" target="_blank" rel="noopener">Atmospheric density table ↗</a> <a href="https://spacecraft.ssl.umd.edu/academics/791S24/791S24L04.ballistic_entryx.pdf" target="_blank" rel="noopener">Orbital drag derivation ↗</a> <a href="https://reentry.esoc.esa.int/home/blog/ers-2-reentry" target="_blank" rel="noopener">ESA on reentry ↗</a></p>
+    <details><summary>Illustration and font credits</summary><p>The 3D Earth uses NASA imagery. Browsers without WebGL show an illustrated backdrop made with the built-in image generator. Inter is distributed under the SIL Open Font License.</p><a href="assets/Inter-LICENSE.txt" target="_blank" rel="noopener">Inter license</a></details>
+  </article>
+</dialog>
+<div id="help" class="tooltip" role="tooltip" hidden></div>
+
+<main id="research" class="wrap" hidden>
+  <section class="articleTop">
+    <div>
+      <span class="day">Research</span>
+      <h1>What keeps a satellite in orbit<span>?</span></h1>
+      <p>In 46 simulations we changed one factor at a time. An extra 50 km at launch more than doubled the reference satellite’s lifetime.</p>
+      <div class="cta"><a class="mainAction" href="orbitlab-report.pdf" target="_blank" rel="noopener" data-icon="book">Read report</a><a class="secondAction" href="study.csv" download data-icon="download">Study data</a></div>
+    </div>
+    <div id="researchStage" class="skySlot"></div>
+  </section>
+  <section class="paperSection">
+    <h2>A matter of altitude</h2>
+    <div><p>The reference satellite weighs 100 kg, presents 1 m² to the airflow and has a drag coefficient of 2.2. We measure the time from its starting altitude to 120 km under a fixed atmospheric profile.</p>
+    <div id="altitudeBars" aria-label="Estimated time to reach 120 km at five starting altitudes"></div>
+    <p>At 400 km the satellite stays in orbit for 187 days. At 450 km it lasts 474 days. Doubling the exposed area or the density of the air halves the lifetime at any given starting altitude.</p>
+    <a href="#experiments" class="inlineLink">Try the experiment</a></div>
+  </section>
+  <section class="paperSection">
+    <h2>How we checked it</h2>
+    <div><p>The simulator treats the descent as a series of nearly circular orbits. A separate calculation follows position and velocity through every orbit with a fourth-order Runge–Kutta solver.</p>
+    <p>The two methods differ by 14.4 minutes across 187 days in the 400 km case. Both assume the same atmosphere. Real density varies with solar activity, local time and latitude, and the circular model loses accuracy during rapid descent.</p>
+    <p>These are controlled experiments. The calculation ends before breakup and cannot predict a real impact time or location.</p>
+    <button class="inlineLink" id="method">View the equations</button></div>
+  </section>
+  <section class="paperSection">
+    <h2>Sources &amp; credits</h2>
+    <div class="creditLinks"><a href="https://www.pdas.com/bigtables.html" target="_blank" rel="noopener">U.S. Standard Atmosphere 1976 · PDAS</a>
+      <a href="https://ssd.jpl.nasa.gov/astro_par.html" target="_blank" rel="noopener">Astrodynamic parameters · NASA JPL</a>
+      <a href="https://reentry.esoc.esa.int/home/blog/ers-2-reentry" target="_blank" rel="noopener">Atmospheric reentry · ESA</a>
+      <a href="https://eaglepubs.erau.edu/introductiontoaerospaceflightvehicles/chapter/astronautics/" target="_blank" rel="noopener">Orbital mechanics · Embry-Riddle</a>
+      <p>Earth imagery by NASA Earth Observatory, NASA GIBS and Matt Eason. The spacecraft and its path are illustrations. Size, altitude and motion are exaggerated for visibility.</p>
+      <div><a href="maps/credits.txt">Image credits</a> · <a href="assets/Three-LICENSE.txt">Three.js</a> · <a href="assets/Inter-LICENSE.txt">Inter</a></div>
+    </div>
+  </section>
+</main>
+<noscript>This interactive model needs JavaScript. <a href="orbitlab-report.pdf">Read the research report instead.</a></noscript>
+<script src="model.js"></script>
+<script src="app.js"></script>
+<script src="plots.js"></script>
+<script src="three.min.js"></script>
+<script src="satellite.js"></script>
+<script src="space.js"></script>
+<script src="site.js"></script>
+</body>
+</html>
