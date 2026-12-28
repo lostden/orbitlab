@@ -1,6 +1,6 @@
 # OrbitLab
 
-[Explore the 3D website](https://lostden.github.io/orbitlab/) · [Open the simulator](https://lostden.github.io/orbitlab/#simulator) · [Read the research brief](docs/orbitlab-report.pdf)
+[Explore the 3D website](https://lostden.github.io/orbitlab/) · [Open the simulator](https://lostden.github.io/orbitlab/#simulator) · [Read the research report](docs/orbitlab-report.pdf)
 
 **How long can a satellite stay in low Earth orbit without thrust?** OrbitLab models the slow loss of orbital energy due to atmospheric drag. Scroll from 400 km through atmospheric entry, use **Play descent** to follow the entire flight, or [jump to the breakup](https://lostden.github.io/orbitlab/#reentry). Scroll back up to inspect how the components separate.
 
@@ -42,6 +42,8 @@ node verify.js --csv
 ```
 
 The last two commands regenerate the study and verification outputs in `experiments/`. The site includes a snapshot of the study in `docs/study.csv`. Update the snapshot and report if you change the model.
+
+To rebuild the [PDF report](docs/orbitlab-report.pdf) from the CSVs, run `python report.py` with Python 3, ReportLab and Times New Roman. The script uses the Windows fonts folder by default. Use `--fonts PATH` for another folder containing `times.ttf`, `timesbd.ttf` and `timesi.ttf`.
 
 ## The tracking shot
 
