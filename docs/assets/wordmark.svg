@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -3 611 106" fill="#fff" fill-rule="evenodd">
+  <title>OrbitLab</title>
+  <path d="M52-2C83-2 104 18 104 50S83 102 52 102 0 82 0 50 21-2 52-2ZM52 19C35 19 24 31 24 50S35 81 52 81 80 69 80 50 69 19 52 19Z"/>
+  <path transform="translate(113)" d="M0 100V62Q0 25 37 25H50V45H39Q23 45 23 62V100Z"/>
+  <g transform="translate(171)"><path id="b" d="M0 0H23V33Q31 23 47 23C68 23 82 39 82 62.5C82 86 66 102 41 102S0 86 0 62.5ZM41 42C30 42 23 50 23 62.5S30 83 41 83 59 75 59 62.5 52 42 41 42Z"/></g>
+  <path transform="translate(262)" d="M0 25H23V100H0ZM-1-2H24V16H-1Z"/>
+  <path transform="translate(297)" d="M0 5H23V25H47V43H23V68Q23 81 36 81H47V100H31Q0 100 0 69Z"/>
+  <path transform="translate(356)" d="M0 0H24V79H70V100H0Z"/>
+  <path transform="translate(433)" d="M0 62.5C0 39 16 23 41 23S82 39 82 62.5V100H60V91Q52 102 35 102C14 102 0 86 0 62.5ZM41 42C30 42 23 50 23 62.5S30 83 41 83 59 75 59 62.5 52 42 41 42Z"/>
+  <use href="#b" x="527"/>
+</svg>

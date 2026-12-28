@@ -8,9 +8,9 @@ a:focus-visible{outline-offset:6px}
 header#mast{position:fixed;inset:0 0 auto;z-index:15;display:flex;align-items:center;height:var(--header);gap:clamp(28px,3.5vw,74px);padding:0 var(--gutter);background:linear-gradient(180deg,#04070cb0,transparent);transition:background .3s}
 body:not([data-page=overview]) #mast{background:#06080df5;position:sticky;border-bottom:1px solid #ffffff1c}
 .brand,.headerEnd,.paper,nav,.cta,.mainAction,.secondAction,.storyBar,.inspect,.day,.chapters{display:flex;align-items:center}
-.brand{font-size:1.54rem;font-weight:750;letter-spacing:-.062em;gap:9px;line-height:1.05;margin-right:auto;color:#fff}
-.brand img{width:40px;height:40px}
-.brand:hover{color:white}
+.brand{flex:none;gap:9px;min-height:44px;margin-right:auto}
+.brand-mark{width:32px;height:32px}
+.brand-name{width:100px;height:auto}
 nav{gap:clamp(26px,2.6vw,56px)}
 nav a,.paper{font-size:.94rem;letter-spacing:-.02em;color:#e8eaf0f0;font-weight:510}
 nav a{position:relative;padding:10px 0;transition:color .2s}
@@ -94,7 +94,6 @@ noscript{position:fixed;top:0;z-index:10000;background:black;padding:24px}
 }
 @media(max-width:865px){
   header#mast{gap:16px}nav a{font-size:.875rem}nav{gap:17px}.paper{padding:10px 14px;font-size:.875rem}
-  .brand{font-size:1.37rem;gap:5px}.brand img{width:35px;height:35px}
   .caption{width:46%}.caption p{max-width:17em}
   .mainAction,.secondAction{font-size:.9rem;padding:13px 16px;min-height:47px}
   .day{margin-bottom:15px}.paperSection p{font-size:1rem}
@@ -131,7 +130,7 @@ noscript{position:fixed;top:0;z-index:10000;background:black;padding:24px}
 }
 @media(max-width:560px){
   :root{--header:66px;--gutter:5.3vw}
-  .brand img{width:31px;height:31px}.paper{font-size:.82rem;padding:9px 13px;gap:7px}.paper .icon{width:15px;height:15px}
+  .paper{font-size:.82rem;padding:9px 13px;gap:7px}.paper .icon{width:15px;height:15px}
   .headerEnd{gap:10px}
   .caption{top:calc(var(--header) + 2.8svh)}
   .caption p{max-width:19.5em}.caption.beat p{font-size:.98rem;max-width:23em;line-height:1.46}
@@ -149,7 +148,7 @@ noscript{position:fixed;top:0;z-index:10000;background:black;padding:24px}
 @media(max-width:380px){
   .mainAction,.secondAction{font-size:.82rem;padding:11px 13px;min-height:43px;gap:6px}
   .inspect{gap:9px}#turn .icon{display:none}
-  .brand{font-size:1.2rem}.paper{padding:8px 11px}
+  .paper{padding:8px 11px}
   .storyBar button{font-size:.75rem}
   .caption.beat p{font-size:.875rem}
 }
@@ -192,8 +191,6 @@ noscript{position:fixed;top:0;z-index:10000;background:black;padding:24px}
 /* The title and the science story share the same type as the research pages. */
 [hidden]{display:none!important}
 :root{--paper:#fffaf3;--mono:"Cascadia Mono",Consolas,monospace}
-.brand{font-size:1.33rem;font-weight:640;letter-spacing:-.048em}
-.brand img{width:34px;height:34px}
 nav a,.paper{font-size:.92rem;font-weight:460}
 .paper{border:none;border-radius:0;padding:10px 0}
 .paper:hover{background:transparent;color:var(--orange)}
@@ -268,7 +265,10 @@ body[data-page=overview] #mast:not(.open){background:linear-gradient(#01040b94,t
   .inspect{gap:5px}
   #turn .icon{display:none}
   #turn span{display:inline}
-  .paper{font-size:.8rem}.brand{font-size:1.15rem;gap:6px}.brand img{width:30px;height:30px}
+  .paper{font-size:.8rem}
+  .brand{gap:7px}
+  .brand-mark{width:27px;height:27px}
+  .brand-name{width:86px}
   #motion{min-height:40px}
   .readout{bottom:18%}
 }

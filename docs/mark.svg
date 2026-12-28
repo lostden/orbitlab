@@ -1,1 +1,6 @@
-<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><circle fill="#fff" r="15" cx="24" cy="24"/><ellipse rx="24" ry="6.6" cx="24" cy="24" transform="rotate(-39 24 24)" fill="none" stroke="#060911" stroke-width="6"/><ellipse rx="24" ry="6.6" cx="24" cy="24" transform="rotate(-39 24 24)" fill="none" stroke="#ff8a4e" stroke-width="2.7"/><circle fill="#ff975d" cx="40.4" cy="9" r="3.8"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="16 16 224 224" fill="#ff894d">
+  <title>OrbitLab</title>
+  <path d="M35.15 65.37A112 112 0 1 1 216.26 196.95C197 73 151 65 35.15 65.37Z"/>
+  <path d="M24.16 86.04C119 87 186 92 196.95 216.26A112 112 0 0 1 169.96 231.84C152 134 110 123 16.27 120.19A112 112 0 0 1 24.16 86.04Z"/>
+  <path d="M17.09 143.59C98 145 133 160 143.59 238.91A112 112 0 0 1 17.09 143.59Z"/>
+</svg>

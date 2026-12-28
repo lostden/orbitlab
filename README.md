@@ -57,6 +57,8 @@ The [spacecraft](docs/satellite.js) has six detachable panels and five other ass
 
 The procedural [satellite](docs/satellite.js) and [Earth renderer](docs/space.js) use [Three.js](docs/assets/Three-LICENSE.txt). NASA Earth Observatory and NASA GIBS imagery from different dates provides the surface, city lights and clouds. See the [image credits](docs/maps/credits.txt), [Inter font license](docs/assets/Inter-LICENSE.txt) and [Newsreader license](docs/assets/Newsreader-LICENSE.txt). If WebGL is unavailable, the site uses a generated Earth illustration and a vector spacecraft while the numerical controls remain available.
 
+The [OrbitLab symbol](docs/mark.svg) uses two cuts inspired by the steepening altitude curve in the reference run. The [lettering](docs/assets/wordmark.svg) is drawn as SVG paths. The [Logo Design skill](https://github.com/kaankiziltug/logo-design-skill) informed the shape and legibility tests.
+
 ### Design references
 
 - [Production Type’s Newsreader](https://github.com/productiontype/Newsreader) supplies the locally hosted variable typeface for story and research headings, distributed through [Fontsource](https://github.com/fontsource/fontsource).
