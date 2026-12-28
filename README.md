@@ -2,7 +2,7 @@
 
 [Explore the 3D website](https://lostden.github.io/orbitlab/) · [Open the simulator](https://lostden.github.io/orbitlab/#simulator) · [Read the research brief](docs/orbitlab-report.pdf)
 
-**How long can a satellite stay in low Earth orbit without thrust?** OrbitLab models the slow loss of orbital energy due to atmospheric drag. Scroll from 400 km down to 120 km, rotate the spacecraft, or switch to the globe to see how the orbit changes.
+**How long can a satellite stay in low Earth orbit without thrust?** OrbitLab models the slow loss of orbital energy due to atmospheric drag. Scroll from 400 km through atmospheric entry, use **Play descent** to follow the entire flight, or [jump to the breakup](https://lostden.github.io/orbitlab/#reentry). Scroll back up to inspect how the components separate.
 
 ## Run an experiment
 
@@ -33,7 +33,7 @@ Use Node.js 18.3 or newer to reproduce the research. The commands below use only
 
 ```sh
 node check.cjs
-node --test tests/model.test.js
+node --test
 node experiment.js
 node experiment.js --study
 node verify.js --csv
@@ -41,6 +41,22 @@ node verify.js --csv
 
 The last two commands regenerate the study and verification outputs in `experiments/`. The site includes a snapshot of the study in `docs/study.csv`. Update the snapshot and report if you change the model.
 
+## The tracking shot
+
+A single scroll position controls the [camera track and readout](docs/descent.js), the captions and the [3D scene](docs/space.js). From 400 to 120 km the clock interpolates the computed reference samples. The scroll distance is deliberately nonlinear in time. At 120 km the clock switches to “Illustration” and the orbital model stops.
+
+The second half is a possible reentry, based on [ESA observations of recovered debris](https://reentry.esoc.esa.int/home/recovereddebris). Weak attachments such as solar array hinges can fail near 100 km. The central structure often breaks up near 75–80 km. In this particular illustration the last pieces burn away. Real hardware can survive. The animation does not compute temperatures, loads, fragmentation thresholds or impact points.
+
+The [spacecraft](docs/satellite.js) has six detachable panels and five other assemblies. Each has a local pivot, a separation interval and a spin axis. [Plasma wakes](docs/plasma.js) attach to their world positions. Tests check reversibility, finite transforms, attachment and the boundary between the simulation and the illustration.
+
 ## Visuals
 
-The procedural [satellite](docs/satellite.js) and [Earth renderer](docs/space.js) use [Three.js](docs/assets/Three-LICENSE.txt). NASA Earth Observatory and NASA GIBS imagery from different dates provides the surface, city lights and clouds. See the [image credits](docs/maps/credits.txt) and [Inter font license](docs/assets/Inter-LICENSE.txt). If WebGL is unavailable, the site uses a generated Earth illustration and a vector spacecraft while the numerical controls remain available.
+The procedural [satellite](docs/satellite.js) and [Earth renderer](docs/space.js) use [Three.js](docs/assets/Three-LICENSE.txt). NASA Earth Observatory and NASA GIBS imagery from different dates provides the surface, city lights and clouds. See the [image credits](docs/maps/credits.txt), [Inter font license](docs/assets/Inter-LICENSE.txt) and [Newsreader license](docs/assets/Newsreader-LICENSE.txt). If WebGL is unavailable, the site uses a generated Earth illustration and a vector spacecraft while the numerical controls remain available.
+
+### Design references
+
+- [Production Type’s Newsreader](https://github.com/productiontype/Newsreader) supplies the locally hosted variable typeface for story and research headings, distributed through [Fontsource](https://github.com/fontsource/fontsource).
+- [Drei’s ScrollControls](https://github.com/pmndrs/drei/blob/master/src/web/ScrollControls.tsx) inspired the time-based smoothing and speed limit for fast scrolls. The implementation here uses native browser scrolling and a short interpolator.
+- [NASA Open MCT](https://github.com/nasa/openmct) informed the shared time reference for the altitude and elapsed-time displays. All values on this site come from the educational model or the labelled animation.
+
+The last two projects are design references. The page loads neither library and makes no requests to external services during the animation.

@@ -3,13 +3,14 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.join(__dirname, "docs");
-const read = file=>fs.readFileSync(path.join(root,file),"utf8");
+const read = file=>fs.readFileSync(path.join(root,file.split("?")[0]),"utf8");
 const as64 = file=>fs.readFileSync(path.join(root,file)).toString("base64");
 const uri = (file,mime)=>"data:"+mime+";base64,"+as64(file);
 let html=read("index.html")
   .replace(/<link rel="preload"[^>]+>/g,"")
   .replace(/<link rel="stylesheet" href="([^"]+)">/g,(_,file)=>"<style>"+read(file)+"</style>");
 for(const [file,mime] of Object.entries({
+  "assets/newsreader.woff2":"font/woff2",
   "assets/inter-latin.woff2":"font/woff2",
   "assets/earth.png":"image/png",
   "assets/satellite.svg":"image/svg+xml",
@@ -21,6 +22,7 @@ const attachments={};
 for(const [file,mime] of Object.entries({
   "orbitlab-report.pdf":"application/pdf",
   "study.csv":"text/csv",
+  "assets/Newsreader-LICENSE.txt":"text/plain;charset=utf-8",
   "assets/Inter-LICENSE.txt":"text/plain;charset=utf-8",
   "assets/Three-LICENSE.txt":"text/plain;charset=utf-8",
   "maps/credits.txt":"text/plain;charset=utf-8"

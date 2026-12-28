@@ -88,8 +88,36 @@ window.makeSatellite = function makeSatellite(T) {
     c.fillStyle="#b88336"; c.fillRect(722,22,14,100);
   });
 
+  // The same finishes are shared across all of the detached assemblies.
+  // Keep the texture fixed to the metal as it rotates, with a hotter leading
+  // edge facing downrange. The colour is illustrative, not a temperature.
+  const heating={value:0},clock={value:0},inverseSize={value:1};
+  function hotSurface(shader) {
+    Object.assign(shader.uniforms,{heating,clock,inverseSize});
+    shader.vertexShader="uniform float inverseSize; varying vec4 metal;\n"+shader.vertexShader.replace(
+      "#include <begin_vertex>",
+      `#include <begin_vertex>
+       metal = vec4(position, length(modelMatrix[0].xyz)*inverseSize);`);
+    shader.fragmentShader="uniform float heating,clock; varying vec4 metal;\n"+shader.fragmentShader.replace(
+      "#include <opaque_fragment>",`
+      if (heating > 0.) {
+        float wind = max(0.,dot(normal,vec3(-.85,-.50,.16)));
+        float edge = 1.-abs(normal.z);
+        float wear = 1.-clamp(metal.w,0.,1.);
+        vec3 grain = sin(metal.xyz*vec3(21.,17.,23.) + clock*vec3(3.,-2.,4.));
+        float flicker = .064 * dot(grain,vec3(grain.z,grain.x,grain.y));
+        float power = heating*(.34 + .54*wind + .22*edge + flicker) + .83*wear;
+        float h2 = min(1.5,power*power);
+        float h4 = h2*h2;
+        outgoingLight *= 1.-.83*smoothstep(.04,.96,heating+wear);
+        outgoingLight += vec3(1.85*h2,.39*h4,.072*h4*h4);
+      }
+      #include <opaque_fragment>`);
+  }
   function finish(name,color,metalness=.27,roughness=.45,extra={}) {
-    return new T.MeshStandardMaterial({name,color,metalness,roughness,...extra});
+    const material=new T.MeshStandardMaterial({name,color,metalness,roughness,...extra});
+    material.onBeforeCompile=hotSurface;
+    return material;
   }
   const white = finish("Ceramic blankets",0xfbf6e9,.13,.56);
   const titanium = finish("Machined titanium",0xc2cbd6,.52,.31);
@@ -110,7 +138,7 @@ window.makeSatellite = function makeSatellite(T) {
 
   // Batch all fixed parts with the same finish together within each assembly.
   // Share the indexed vertices of primitives and discard the construction list.
-  const batches=new Map();
+  const batches=new Map(),parts=[];
   function part(g,mat,pos=[0,0,0],rot) {
     if (rot && rot.isQuaternion) g.applyQuaternion(rot);
     else if (rot) g.applyQuaternion(new T.Quaternion().setFromEuler(new T.Euler(...rot)));
@@ -118,9 +146,10 @@ window.makeSatellite = function makeSatellite(T) {
     if (!batches.has(mat)) batches.set(mat,[]);
     batches.get(mat).push(g);
   }
-  function assemble(name) {
+  function assemble(name,origin,start,end,radius,travel,spread) {
     const assembly=new T.Group();
     assembly.name=name;
+    assembly.position.copy(origin);
     for(const [mat,list] of batches) {
       let n=0,k=0;
       for(const g of list) {
@@ -147,11 +176,13 @@ window.makeSatellite = function makeSatellite(T) {
       }
       g.setIndex(new T.BufferAttribute(idx,1));
       const mesh=new T.Mesh(g,mat);
+      mesh.position.copy(origin).negate();
       mesh.name=name+" / "+mat.name;
       assembly.add(mesh);
     }
     batches.clear();
     craft.add(assembly);
+    parts.push({assembly,origin,start,end,radius,travel,spread});
   }
   const box=(m,p,w,h,d,r)=>part(new T.BoxGeometry(w,h,d),m,p,r);
   const face=(m,p,w,h,r)=>part(new T.PlaneGeometry(w,h),m,p,r);
@@ -241,6 +272,8 @@ window.makeSatellite = function makeSatellite(T) {
     for (let j=0;j<3;j++) rod(j===2?indicator:titanium,[s*.8,.252+j*.098,1],[s*.8,.252+j*.098,1.014],.032);
   }
 
+  assemble("Bus",V(0,0,0),.615,.76,1,0,0);
+
   // Camera baffle, annular retaining rings, small fasteners and glass.
   function barrel(m,z0,z1,r0,r1=r0,n=56) {
     rod(m,[0,-.056,z0],[0,-.056,z1],r0,r1,n);
@@ -266,6 +299,7 @@ window.makeSatellite = function makeSatellite(T) {
   part(new T.CircleGeometry(.34,64),lens,[0,-.056,1.542]);
   box(black,[0,.706,.95],.965,.213,.066);
   face(label,[0,.706,.985],.933,.175);
+  assemble("Camera",V(0,-.056,1.21),.665,.91,.57,3.4,-.85);
 
   // Top-mounted communications reflector, feed, mounting gimbal and antenna.
   box(gunmetal,[.403,.945,-.37],.503,.109,.53);
@@ -299,6 +333,7 @@ window.makeSatellite = function makeSatellite(T) {
   rod(gunmetal,dishPoint(0,0,-.22),dishPoint(0,0,.016),.12,.071,24);
   rod(brass,dishPoint(0,0,.359),dishPoint(0,0,.461),.078,.049,16);
   rod(white,dishPoint(0,0,.46),dishPoint(0,0,.489),.052);
+  assemble("Dish",base,.54,.751,.52,6.7,2.8);
   box(white,[-.584,.982,-.29],.43,.113,.48);
   rod(gunmetal,[-.584,1.03,-.29],[-.584,1.39,-.29],.129,.076,16);
   for(let i=0;i<4;i++) rod(i%2?white:brass,[-.584,1.111+i*.072,-.29],
@@ -308,6 +343,7 @@ window.makeSatellite = function makeSatellite(T) {
   box(white,[-.307,.958,.428],1.09,.082,.363);
   box(black,[-.307,1.008,.428],.997,.025,.285);
   for(let i=0;i<11;i++) box(titanium,[-.753+.089*i,1.033,.428],.043,.039,.28,[0,0,.24]);
+  assemble("Antenna",V(-.48,1.2,0),.555,.692,.31,7.3,-1.95);
   // Lower equipment tray and attitude-control nozzles.
   box(black,[0,-.967,0],1.59,.17,1.161);
   box(champagne,[0,-1.089,0],1.25,.263,1.01);
@@ -320,15 +356,17 @@ window.makeSatellite = function makeSatellite(T) {
     rod(champagne,[s*.745,-.98,.316],[s*1.183,-1.637,.316],.019,.011);
     rod(titanium,[s*.745,-.98,.316],[s*.867,-1.163,.316],.051,.042);
   }
+  assemble("Thruster tray",V(0,-1.12,.06),.622,.85,.64,5.6,-3.2);
+
   // Rear thermal-control louvers and mounting interface.
   box(black,[0,0,-.889],1.73,1.533,.054);
   for(let i=0;i<15;i++) box(white,[0,-.7+i*.1,-.959],1.656,.063,.085,[.279,0,0]);
   ring(titanium,[0,0,-1.038],.577,.063);
   ring(black,[0,0,-1.072],.574,.033);
-  assemble("Bus");
+  assemble("Radiator",V(0,0,-.97),.586,.807,.72,6.5,1.8);
 
-  // Deployable photovoltaic arrays. Each hinge, frame and harness belongs to
-  // its wing, so the two wings may be independently rotated around local X.
+  // Each panel carries its own hinges, frame and harness. Failure starts at
+  // the outboard hinges and progresses towards the spacecraft on each side.
   for(const s of [-1,1]) {
     const axle=(m,x1,x2,r)=>rod(m,[s*x1,0,0],[s*x2,0,0],r,r,24);
     axle(gunmetal,.978,1.228,.221);
@@ -369,8 +407,58 @@ window.makeSatellite = function makeSatellite(T) {
       box(black,[s*mid,0,-.076],.227,.321,.052);
       if(j<2) wire(amber,[[s*(mid+.455),0,-.071],[s*(mid+.557),0,-.151],
         [s*(mid+.674),0,-.067]],.023);
+      const delay=s===1?.041:0;
+      assemble((s<0?"Port":"Starboard")+" panel "+(j+1),V(s*mid,0,0),
+        .331-.061*j+delay,.55-.068*j+delay,.77,5.4+.94*j,s*[.6,2.7,1.2][j]);
     }
-    assemble(s===-1?"Port wing":"Starboard wing");
   }
+
+  // Solve from scroll position alone so a reverse scroll puts every piece
+  // exactly back on its mounting. Separation is in the camera frame while
+  // each tumble is about the component's own local pivot.
+  const wakes=[],offset=V(0,0,0),inverse=new T.Quaternion();
+  const smooth=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
+  for(const p of parts) {
+    p.axis=V(rand()-.5,rand()-.5,rand()-.5).normalize();
+    p.spin=TAU*(.78+rand()*1.4);
+    p.depth=(rand()-.5)*3;
+    p.wake={x:0,y:0,z:0,r:0,heat:0};
+  }
+  let breaking=false;
+  craft.userData.reentry=function(progress,heat,time) {
+    wakes.length=0;
+    heating.value=progress>0?heat:0;
+    clock.value=time;
+    inverseSize.value=1/Math.max(1e-6,craft.scale.x);
+    if(!breaking && progress<=.209)return wakes;
+    breaking=progress>.209;
+    inverse.copy(craft.quaternion).invert();
+    for(const p of parts) {
+      const {assembly,origin,start,end,travel,spread,wake}=p;
+      const u=(progress-start)/(end-start);
+      assembly.visible=u<1;
+      if(!assembly.visible)continue;
+      if(u<=0) {
+        assembly.position.copy(origin);
+        assembly.quaternion.identity();
+        assembly.scale.setScalar(1);
+        continue;
+      }
+      const scale=1-smooth(travel?(u-.14)/.86:u);
+      assembly.scale.setScalar(scale);
+      if(!travel)continue;
+      const along=travel*u*(.38+.62*u);
+      const cross=spread*u*(1.4-.4*u);
+      offset.set(.86*along-.51*cross,.51*along+.86*cross,p.depth*u);
+      assembly.position.copy(offset).applyQuaternion(inverse).add(origin);
+      assembly.quaternion.setFromAxisAngle(p.axis,p.spin*u*(.64+.36*u));
+      offset.copy(assembly.position).multiply(craft.scale).applyQuaternion(craft.quaternion).add(craft.position);
+      wake.x=offset.x; wake.y=offset.y; wake.z=offset.z;
+      wake.r=p.radius*scale*craft.scale.x;
+      wake.heat=smooth(u/.11)*smooth(scale/.17);
+      if(wake.r>.0001)wakes.push(wake);
+    }
+    return wakes;
+  };
   return craft;
 };

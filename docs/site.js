@@ -2,38 +2,106 @@
 (function(){
   "use strict";
   const $=id=>document.getElementById(id);
-  const beats=[$("opening"),$("drag"),$("fall"),$("finale")];
+  const beats=Array.from(document.querySelectorAll("#theater .caption"));
   const dots=Array.from(document.querySelectorAll(".chapters button"));
   const reduced=matchMedia("(prefers-reduced-motion: reduce)");
   const layout=matchMedia("(max-width:760px), (max-aspect-ratio: 24/25)");
   const view=window.spaceView;
+  const baseline=OrbitModel.simulate(presets.small);
+  const end=beats.length-1;
   let page="",stop=0,paused=reduced.matches;
-  const chapterSize=()=>Math.max(1,($("story").offsetHeight-$("theater").offsetHeight)/3);
-  function jump(index){
-    window.scrollTo({top:Math.round(chapterSize()*index),behavior:reduced.matches?"instant":"smooth"});
+  let target=0,position=0,tick=0,previous=0,watching=false;
+  const chapterSize=()=>Math.max(1,($("story").offsetHeight-$("theater").offsetHeight)/end);
+
+  function playback(value){
+    watching=value;
+    $("endWatch").hidden=!value;
+    $("turn").hidden=value||position>5.73;
+    $("watch").innerHTML=icon(value?"pause":"play")+(value?"Stop descent":"Play descent");
+    $("motion").hidden=value;
   }
-  function onScroll(){
-    if(page!=="overview")return;
-    const p=Math.min(3,Math.max(0,scrollY/chapterSize()));
+  function stopWatching(){if(watching)playback(false);}
+  function paint(p){
+    const state=Descent.sample(p,baseline);
+    view.story(state);
+    const after=state.burn>0;
+    $("sceneHeight").textContent=state.burn>.91?"Burn-up":(after?"≈ ":"")+Math.round(state.h)+" km";
+    $("turn").hidden=watching||state.burn>.91;
+    $("sceneTime").textContent=after?"Illustration":"Day "+fmt(state.days,1,0);
+    $("theater").style.setProperty("--progress",p/end*100+"%");
     stop=Math.round(p);
-    view.story(reduced.matches?stop:p);
     beats.forEach((el,i)=>{
-      const distance=reduced.matches?Math.abs(i-stop):Math.abs(p-i);
-      const opacity=i===stop?Math.max(.55,Math.min(1,(.675-distance)*3.15)):0;
-      el.style.opacity=opacity;
-      el.style.visibility=opacity>0?"visible":"hidden";
-      el.style.transform="translateY(calc("+(layout.matches?"0%":"-50%")+" + "+((i-p)*(reduced.matches?0:65))+"px))";
+      const d=i-p;
+      el.style.opacity=i===stop?1:0;
+      el.style.visibility=i===stop?"visible":"hidden";
+      el.style.transform="translateY(calc("+(layout.matches?"0%":"-50%")+" + "+(d*(reduced.matches?0:38))+"px))";
       el.inert=stop!==i;
-      el.classList.toggle("inactive",stop!==i);
       if(stop!==i)dots[i].removeAttribute("aria-current");
       else dots[i].setAttribute("aria-current","step");
     });
-    $("descend").querySelector("span").textContent=stop===3?"Back to orbit":"Scroll to descend";
+    $("descend").querySelector("span").textContent=p>=end-.05?"Back to orbit":"Scroll to descend";
+    $("descend").classList.toggle("return",p>=end-.05);
   }
-  dots.forEach((btn,i)=>btn.onclick=()=>jump(i));
-  $("descend").onclick=()=>jump((stop+1)%4);
+  function schedule(){
+    if(!tick&&page==="overview"){
+      previous=performance.now();
+      tick=requestAnimationFrame(advance);
+    }
+  }
+  function advance(now){
+    tick=0;
+    if(page!=="overview")return;
+    const dt=Math.max(0,(now-previous)/1000);
+    previous=now;
+    if(watching){
+      position=target=Math.min(end,position+Math.min(.1,dt)/(position<3?3.2:4.2));
+      window.scrollTo(0,Math.round(chapterSize()*position));
+      if(position===end)playback(false);
+    }else{
+      position=reduced.matches?Math.round(target):Descent.follow(position,target,dt);
+    }
+    paint(position);
+    if(watching||(!reduced.matches&&position!==target))tick=requestAnimationFrame(advance);
+  }
+  function onScroll(){
+    if(page!=="overview"||watching)return;
+    const unit=chapterSize();
+    target=Math.min(end,Math.max(0,scrollY/unit));
+    if(Math.abs(target-Math.round(target))*unit<1.1)target=Math.round(target);
+    schedule();
+  }
+  function jump(index){
+    stopWatching();
+    window.scrollTo(0,Math.round(chapterSize()*index));
+    onScroll();
+  }
+  function playStory(){
+    if(watching){stopWatching();return;}
+    if(position>end-.55)position=target=0;
+    if(paused&&!reduced.matches)setMotion(false);
+    playback(true);schedule();
+  }
+  $("watch").onclick=$("replay").onclick=playStory;
+  $("endWatch").onclick=stopWatching;
+  for(const event of ["wheel","touchstart","pointerdown"]){
+    window.addEventListener(event,e=>{
+      if(!e.target.closest?.("#watch,#endWatch"))stopWatching();
+    },{passive:true});
+  }
+  window.addEventListener("keydown",e=>{
+    if(["Escape","ArrowDown","ArrowUp","PageUp","PageDown","Home","End"," "].includes(e.key))stopWatching();
+  });
+  dots.forEach((btn,i)=>{
+    btn.title=btn.getAttribute("aria-label");
+    btn.onclick=()=>jump(i);
+  });
+  $("descend").onclick=()=>jump(position>=end-.05?0:Math.min(end,Math.floor(position+.06)+1));
   window.addEventListener("scroll",onScroll,{passive:true});
-  window.addEventListener("resize",onScroll);
+  window.addEventListener("resize",()=>{
+    if(page!=="overview"||watching)return;
+    window.scrollTo(0,Math.round(target*chapterSize()));
+    onScroll();
+  });
   function menu(open){
     $("menu").setAttribute("aria-expanded",String(open));
     $("menu").setAttribute("aria-label",open?"Close menu":"Open menu");
@@ -46,6 +114,8 @@
     if(e.target.closest('a[href="#overview"]')&&page==="overview")jump(0);
   });
   function navigate(){
+    stopWatching();
+    position=target=0;
     expand(false);
     const requested=location.hash.slice(1);
     page=["simulator","experiments","research"].includes(requested)?requested:"overview";
@@ -65,8 +135,9 @@
       $("labTitle").textContent=page==="simulator"?"Simulator":"Experiments";
       showStudy(page==="experiments");
     }
-    window.scrollTo(0,0);
-    onScroll();
+    if(requested==="reentry")position=target=4;
+    window.scrollTo(0,position?Math.round(position*chapterSize()):0);
+    if(page==="overview")paint(position);
   }
   function setMotion(value){
     paused=value;
@@ -77,7 +148,7 @@
   }
   $("motion").onclick=()=>setMotion(!paused);
   setMotion(paused);
-  reduced.addEventListener("change",()=>{setMotion(reduced.matches);onScroll();});
+  reduced.addEventListener("change",()=>{stopWatching();setMotion(reduced.matches);onScroll();});
   document.querySelectorAll(".restore").forEach(el=>el.onclick=view.reset);
   function expand(value){
     document.body.classList.toggle("cinema",value);

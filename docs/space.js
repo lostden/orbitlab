@@ -1,20 +1,18 @@
-// One renderer moves between the story, interactive lab and paper. The Earth
-// is a ray/sphere intersection in an orthographic camera. All geometry,
-// including the orbit ring, uses the same camera plane in viewport heights.
+// One renderer. The overview follows the craft with a perspective camera.
+// A separate orthographic camera keeps the lab's orbital diagram to scale
+// within its own viewport. The Earth limb is a ray/sphere shader in both.
 (function(){
 "use strict";
 const $=id=>document.getElementById(id);
 const canvas=$("cosmos"),root=$("sky");
 const reduced=matchMedia("(prefers-reduced-motion: reduce)");
-const TAU=Math.PI*2, mix=(a,b,t)=>a+(b-a)*t;
+const TAU=Math.PI*2;
 const bound=(x,l=0,h=1)=>Math.min(h,Math.max(l,x));
-const ease=t=>t*t*(3-2*t);
-const stopPoints=[400,350,300,120];
-let mode="overview",flight=0,alt=400,elapsed=0,globe=false,paused=reduced.matches;
+let mode="overview",flight={p:0,burn:0,heat:0},alt=400,elapsed=0,globe=false,paused=reduced.matches;
 let width=0,height=0,aspect=1,idle=0,last=0,raf=0,dirty=true;
 let rx=0,ry=0,targetX=0,targetY=0,dx=0,dy=0,drag=null;
-let renderer,scene,camera,craft,world,U,ready=false,enabled=false;
-const sceneTag=document.querySelector(".callout");
+let renderer,scene,camera,chase,plasma,craft,world,U,ready=false,enabled=false;
+
 
 function schedule(){
   dirty=true;
@@ -29,11 +27,12 @@ function measure(){
     renderer.setSize(width,height,false);
     camera.left=-aspect/2;camera.right=aspect/2;
     camera.updateProjectionMatrix();
+    chase.aspect=aspect;chase.updateProjectionMatrix();
   }
   schedule();
 }
 function reset(){
-  dx=dy=targetX=targetY=0;
+  rx=ry=dx=dy=targetX=targetY=0;
   schedule();
 }
 function fallback(){
@@ -50,7 +49,7 @@ window.spaceView={
     measure();
   },
   sample(h,progress){alt=h;elapsed=progress;schedule();},
-  story(x){flight=bound(x,0,3);schedule();},
+  story(x){flight=x;schedule();},
   pause(v){paused=v;schedule();},
   reset,
   camera(){
@@ -66,7 +65,7 @@ void main(){coord=uv;gl_Position=vec4(position.xy,0.999,1.);}
 const fragmentShader=`
 precision highp float;
 uniform sampler2D dayMap,cloudMap,nightMap,stars;
-uniform float radius,aspect,longitude,tilt,moment,ring,ringRadius,entry,px,flare;
+uniform float radius,aspect,longitude,tilt,moment,ring,ringRadius,entry,px,flare,dive,sunAngle;
 uniform vec2 center;
 varying vec2 coord;
 const float PI=3.14159265;
@@ -86,8 +85,11 @@ void main(){
   float lit=smoothstep(-.49,.08,dot(p/max(dist,.00001),vec2(1.,.15))-.15);
   float envelope=exp(-limb*13.)*.28+exp(-limb*65.)*.71+exp(-limb*330.)*.49;
   vec3 air=mix(vec3(.092,.28,.73),vec3(.16,.57,1.),lit);
-  air=mix(air,vec3(1.,.26,.058),entry*.76);
-  vec3 space=sky+air*envelope*(.63+.38*lit);
+  float altitudeTint=exp(-limb*4.5);
+  air=mix(air,vec3(.48,.60,1.),entry*.43);
+  vec3 space=sky*(1.-dive*.88)+air*envelope*(.63+.38*lit)*(1.-entry*.31);
+  space+=dive*vec3(.048,.236,.55)*altitudeTint;
+  space+=entry*vec3(.84,.29,.09)*exp(-limb*19.)*(.7+.3*lit);
   vec3 col=space;
   if(edge<px){
     vec3 normal=normalize(vec3(q,sqrt(max(0.,1.-dot(q,q)))));
@@ -99,7 +101,19 @@ void main(){
     vec2 cloudUV=tc+vec2(moment*.00010,0.);
     float clouds=texture2D(cloudMap,cloudUV).r;
     float shadow=texture2D(cloudMap,cloudUV+vec2(.00048,.00036)).r;
-    float light=dot(normal,normalize(vec3(.91,.30,-.1)));
+    // Layer a second, finer cloud field over the large weather systems.
+    // Its slight lead above the terrain gives the moving camera parallax.
+    if(dive>.001){
+      vec2 nearUV=vec2(tc.x*4.+.35-moment*.00021,tc.y*1.65-.55);
+      vec2 shadowShift=vec2(.00135,.00095);
+      float detail=texture2D(cloudMap,nearUV).r;
+      float detailShadow=texture2D(cloudMap,nearUV+shadowShift*2.).r;
+      float close=smoothstep(.32,.98,dive);
+      float wisps=texture2D(cloudMap,vec2(tc.x*9.,tc.y*1.82-.71)).r;
+      clouds=clamp(clouds*(1.-.32*close)+(detail-.19)*dive*.59+wisps*close*.42,0.,1.);
+      shadow=mix(shadow,texture2D(cloudMap,cloudUV+shadowShift).r*.48+detailShadow*.52,dive);
+    }
+    float light=dot(normal,normalize(vec3(.91,.30,-.1)))-entry*.52;
     float daylight=smoothstep(-.08,.36,light);
     vec3 land=day*vec3(1.09,1.05,1.)+vec3(.010,.047,.086);
     float ocean=smoothstep(.015,.15,day.b-day.r);
@@ -113,14 +127,18 @@ void main(){
     float lights=max(.0,night.r-.081);
     dark+=vec3(1.,.68,.32)*pow(lights,1.48)*1.86*(1.-h*.71);
     vec3 ground=mix(dark,land,daylight);
-    float fresnel=pow(1.-normal.z,4.3);
+    vec3 twilight=vec3(.012,.025,.054)+land*vec3(.22,.32,.48)+dark*.75;
+    twilight+=vec3(.1,.22,.41)*exp(-limb*5.);
+    ground=mix(ground,twilight,entry*.84);
+    float fresnel=pow(1.-normal.z,4.3+entry*1.5);
     ground=mix(ground,air*vec3(.84,1.,1.25),(.2+.52*daylight)*fresnel);
-    ground+=vec3(.35,.67,1.)*pow(1.-normal.z,17.);
+    ground+=vec3(.35,.67,1.)*pow(1.-normal.z,17.)*(1.-.41*entry);
     ground+=air*(.2+.34*daylight)*exp(-limb*121.);
+    ground+=entry*vec3(.71,.24,.09)*exp(-limb*24.);
     col=mix(ground,space,smoothstep(-px,px,edge));
   }
   // The sunrise follows the spherical limb rather than a fixed screen flare.
-  vec2 sun=rot(vec2(0.,radius),.33);
+  vec2 sun=rot(vec2(0.,radius),sunAngle);
   float arc=length(p-sun);
   float sunGlow=.36*exp(-arc*7.)+.69*exp(-arc*34.)+1.6*exp(-arc*180.);
   sunGlow+=.69*exp(-limb*348.-arc*11.);
@@ -167,8 +185,10 @@ function prepare(T){
   scene=new T.Scene();
   camera=new T.OrthographicCamera(-1,1,.5,-.5,.01,15);
   camera.position.z=5;
+  chase=new T.PerspectiveCamera(34,1,.025,120);
+  plasma=window.makePlasma(T,scene);
   U={};
-  for(const k of ["dayMap","nightMap","cloudMap","stars","radius","aspect","longitude","tilt","moment","center","ring","ringRadius","entry","px","flare"])U[k]={value:0};
+  for(const k of ["dayMap","nightMap","cloudMap","stars","radius","aspect","longitude","tilt","moment","center","ring","ringRadius","entry","px","flare","dive","sunAngle"])U[k]={value:0};
   U.stars.value=starTexture(T);
   U.center.value=new T.Vector2();
   world=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
@@ -199,34 +219,33 @@ function prepare(T){
   renderer.debug.onShaderError=()=>{ready=false;fallback();};
 }
 function draw(t){
-  const isHome=mode==="overview",small=(width<=760&&aspect<1)||aspect<.96;
+  const isHome=mode==="overview",small=aspect<=.96;
+  const {p,burn,heat}=isHome?flight:{p:0,burn:0,heat:0};
+  let dive=0,sunAngle=.33;
   let radius,centerX,top,longitude,tilt,heading,pitch,yaw,x,y,size,ring=0,ringRadius=0,phase=0,entry=0,flare=1;
   const drift=Math.sin(t*.31);
   if(isHome){
-    const i=Math.min(Math.floor(flight),2),u=ease(flight-i);
-    const k=(...a)=>mix(a[i],a[i+1],u);
-    const h=k(...stopPoints);
-    $("sceneHeight").textContent=Math.round(h)+" km";
-    sceneTag.style.opacity=bound(1-flight*3.5);
+    const k=(...a)=>Descent.track(p,a);
+    // Angular size increases continuously. The horizon climbs past the
+    // spacecraft as we round the terminator and bank into the atmosphere.
     const planetSize=small?.97:Math.max(1.27,aspect*1.07);
-    radius=k(planetSize,planetSize*1.35,small?.20:.305,planetSize*1.22);
-    centerX=k(small?.8:.77,1.03,small?.54:.727,small?.72:.875);
-    top=k(small?.745:.595,small?.795:.76,small?.475:.205,small?.675:.515);
-    longitude=k(-.20,.18,.035,-.21)+t*.00078;
-    tilt=k(.745,.83,-.36,.73)+dy*.22;
-    x=k(small?.502:.704,small?.58:.765,small?.54:.727,small?.6:.703);
-    y=k(small?.562:.389,small?.63:.485,small?.675:.51,small?.62:.43);
-    size=k(small?.95:.531,small?1.42:1.04,.105,small?.59:.295)*aspect;
-    size=Math.min(size,k(1.02,1.96,.235,.59));
-    pitch=k(.41,.19,.42,-.19);
-    yaw=k(-.41,-.73,-.25,.58);
-    heading=k(small?.53:.375,-.44,.2,-.32);
-    ring=k(0,0,1,0);
-    phase=-1.13+.6*Math.sin(idle*.18);
-    ringRadius=(small?.20:.305)*(1+h/1120);
-    entry=k(0,0,0,.74);
-    flare=k(1,.48,0,1.13);
-    if(small)size*=.96;
+    radius=planetSize*k(1,1.2,1.6,2.15,3.25,4.85,6.65);
+    centerX=k(small?.8:.77,.54,.24,.13,.25,.54,.64);
+    top=small?k(.764,.735,.643,.55,.474,.437,.425):k(.625,.54,.42,.295,.22,.171,.205);
+    longitude=k(-.20,-.29,-.424,-.54,-.601,-.651,-.68)-t*(.0008+.0009*burn);
+    tilt=k(.745,.65,.51,.418,.468,.61,.779);
+    x=small?k(.51,.52,.50,.51,.445,.36,.36):k(.705,.698,.714,.71,.65,.602,.583);
+    y=small?k(.586,.596,.58,.59,.619,.675,.724):k(.404,.42,.456,.481,.526,.59,.64);
+    size=small?Math.min(aspect*k(.91,.96,.875,.84,.885,1.07,.88),.68)
+              :Math.min(aspect*k(.506,.56,.475,.435,.465,.58,.48),k(.925,1.01,.875,.786,.79,1.06,.935));
+    pitch=k(.39,.61,-.15,-.38,.15,.69,1.25);
+    yaw=k(-.36,.47,.86,.28,-.48,-1.18,-2.2);
+    heading=k(small?.39:.32,.52,.06,-.42,-.71,-1.23,-1.91);
+    dive=k(0,.24,.49,.73,.91,1,1);
+    entry=k(0,0,.1,.32,.67,.95,.82);
+    flare=k(1,.77,.48,.52,.5,.45,1.05);
+    const sunX=aspect*k(small?.18:.363,.31,.178,.11,.18,.44,.753);
+    sunAngle=Math.asin(bound((centerX*aspect-sunX)/radius,-.9,.9));
   }else if(mode==="research"||globe){
     radius=Math.min(.325,aspect*.295);
     if(mode==="research")radius=Math.min(.336,aspect*.316);
@@ -276,12 +295,29 @@ function draw(t){
     root.style.setProperty("--x",x*100+"%");
     root.style.setProperty("--y",y*100+"%");
     root.style.setProperty("--w",Math.max(size/aspect,.18)*100+"%");
+    root.style.setProperty("--gone",isHome?bound((burn-.58)/.21):0);
+    root.style.setProperty("--heat",heat);
     return;
   }
-  craft.position.set((x-.5)*aspect,.5-y,0);
-  craft.scale.setScalar(size/10);
+  if(isHome){
+    // Follow the vehicle in local tangent coordinates. The framing shift
+    // puts it right of the captions without shearing the projected wings.
+    const distance=.75/(size*2*Math.tan(chase.fov*Math.PI/360));
+    craft.position.set(-p*4.3,-p*(.3+.19*p),p*.36);
+    chase.position.copy(craft.position);
+    chase.position.z+=distance;
+    chase.setViewOffset(width,height,width*(.5-x),height*(.5-y),width,height);
+    craft.scale.setScalar(.075);
+  }else{
+    craft.position.set((x-.5)*aspect,.5-y,0);
+    craft.scale.setScalar(size/10);
+  }
   craft.visible=size>.00001;
   craft.rotation.set(pitch+dy+.05*drift,yaw+spin+.095*Math.sin(t*.23),heading+wobble,"ZXY");
+  const wakes=craft.userData.reentry(burn,heat,t);
+  plasma(craft,wakes,burn,heat,t);
+  U.dive.value=dive;
+  U.sunAngle.value=sunAngle;
   U.aspect.value=aspect;
   U.radius.value=radius;
   U.center.value.set(centerX*aspect,1-top-radius);
@@ -293,7 +329,7 @@ function draw(t){
   U.entry.value=entry;
   U.flare.value=flare;
   U.px.value=1/height;
-  renderer.render(scene,camera);
+  renderer.render(scene,isHome?chase:camera);
   if(ready&&!root.classList.contains("lit"))root.classList.add("lit");
 }
 function render(now){

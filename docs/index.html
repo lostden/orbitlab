@@ -4,12 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#04070e">
-  <meta name="description" content="Follow a satellite down from 400 km. Rotate the spacecraft, change its orbit and test atmospheric drag in a 3D orbital decay simulator.">
+  <meta name="description" content="Follow a satellite from 400 km through atmospheric breakup. Rotate the spacecraft, change its orbit and test atmospheric drag in a 3D orbital decay simulator.">
   <title>OrbitLab · Orbital decay in 3D</title>
   <link rel="icon" type="image/svg+xml" href="mark.svg">
   <link rel="preload" as="font" type="font/woff2" href="assets/inter-latin.woff2" crossorigin>
+  <link rel="preload" as="font" type="font/woff2" href="assets/newsreader.woff2" crossorigin>
   <link rel="stylesheet" href="lab.css">
-  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="site.css?v=2">
 </head>
 <body data-page="overview">
 <header id="mast">
@@ -26,7 +27,7 @@
   </div>
 </header>
 <main id="story">
-  <section id="theater" aria-label="A satellite's journey from 400 to 120 kilometres">
+  <section id="theater" aria-label="Follow a satellite from orbit through atmospheric reentry">
     <div id="homeStage" class="skySlot">
       <div id="sky">
         <div class="planB"><img src="assets/satellite.svg" alt="" draggable="false"></div>
@@ -34,34 +35,55 @@
       </div>
     </div>
     <div class="intro caption" id="opening">
-      <h1>Orbital<br> decay<span>.</span></h1>
-      <p>See how atmospheric drag brings a satellite back to Earth.</p>
-      <div class="cta"><a href="#simulator" class="mainAction" data-icon="play">Launch simulator</a><a href="#experiments" class="secondAction">Experiments</a></div>
+      <h1>Orbital<br> decay</h1>
+      <p>Leave a 100 kg satellite in orbit at 400 km. How long before the atmosphere brings it down?</p>
+      <div class="cta">
+        <button type="button" id="watch" data-icon="play">Play descent</button>
+        <a href="#simulator">Open simulator <span aria-hidden="true">↗</span></a>
+      </div>
     </div>
-    <section class="caption beat" id="drag">
-      <span class="day">Day 119 &nbsp;·&nbsp; 350 km</span>
-      <h2>Even here,<br> there’s air<span>.</span></h2>
-      <p>At 400 km, a 100 kg satellite loses about 277 metres of altitude a day. It takes 119 days to fall the first 50 km.</p>
+    <section class="caption beat">
+      <h2>The first<br> 50 km</h2>
+      <p>Each pass through thin air costs a little orbital energy. At 400 km, it loses about 277 metres a day. The first 50 km take 119 days.</p>
     </section>
-    <section class="caption beat" id="fall">
-      <span class="day">Day 165 &nbsp;·&nbsp; 300 km</span>
-      <h2>A tighter<br> orbit<span>.</span></h2>
-      <p>By 300 km, the satellite has used up 88% of its time in orbit. The air is denser here. It’s now losing almost 2 km a day.</p>
+    <section class="caption beat">
+      <h2>A day<br> to go</h2>
+      <p>It took 186 days to get down to 200 km. Now the satellite will cover the next 80 km in less than a day.</p>
+    </section>
+    <section class="caption beat">
+      <h2>Reentry</h2>
+      <p>At 120 km, the orbit calculation ends. From here, the animation shows one way the satellite could break apart.</p>
+    </section>
+    <section class="caption beat">
+      <h2>Panels<br> tear away</h2>
+      <p>The solar panels catch the airflow. Their hinges give way. Gas heated by the shock around the spacecraft glows in its wake.</p>
+    </section>
+    <section class="caption beat">
+      <h2>Breakup</h2>
+      <p>The frame splits open. The camera, antennas and electronics tumble away, each leaving a trail of light.</p>
     </section>
     <section class="caption beat" id="finale">
-      <span class="day">Day 187 &nbsp;·&nbsp; 120 km</span>
-      <h2>Back to<br> Earth<span>.</span></h2>
-      <p>The last 80 km take less than a day. Our model stops at 120 km, where reentry begins. What would change with a heavier satellite?</p>
-      <div class="cta"><a href="#simulator" class="mainAction" data-icon="play">Launch simulator</a></div>
+      <h2>What<br> survives?</h2>
+      <p>Here, the last fragments burn away. On a real spacecraft, dense parts like pressure tanks can survive the fall.</p>
+      <div class="cta"><button type="button" id="replay" data-icon="rewind">Replay descent</button><a href="#simulator">Try the model <span aria-hidden="true">↗</span></a></div>
     </section>
-    <div class="callout" aria-hidden="true"><span id="sceneHeight">400 km</span><span id="above">Altitude</span></div>
+    <div class="readout" aria-label="Orbit data">
+      <span id="sceneHeight">400 km</span><span id="sceneTime">Day 0</span>
+    </div>
     <div class="storyBar">
-      <button id="descend"><i class="mouse"></i><span>Scroll to descend</span></button>
-      <div class="chapters" aria-label="Jump to altitude">
-        <button aria-label="400 km" aria-current="step"></button><button aria-label="350 km"></button><button aria-label="300 km"></button><button aria-label="120 km"></button>
+      <button id="descend"><span>Scroll to descend</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v17M5 13l7 7 7-7"/></svg></button>
+      <div class="chapters" aria-label="Descent chapters">
+        <button aria-label="400 km" aria-current="step"><span>Orbit</span></button>
+        <button aria-label="350 km"></button>
+        <button aria-label="200 km"></button>
+        <button aria-label="120 km"><span>Reentry</span></button>
+        <button aria-label="Solar panels detach"></button>
+        <button aria-label="Breakup"><span>Breakup</span></button>
+        <button aria-label="After burn-up"></button>
       </div>
       <div class="inspect">
         <button class="restore" id="turn" title="Reset 3D view" aria-label="Reset 3D view"><svg class="icon" viewBox="0 0 24 24"><path d="M7 7C4 8 2 9 2 12c0 4 7 5 10 5s10-1 10-5q0-3-5-5M9 14l3 3-3 3M12 4v6"/></svg><span>Drag to rotate</span></button>
+        <button id="endWatch" hidden type="button">Stop playback</button>
         <button id="motion" aria-label="Pause motion" title="Pause motion" data-icon="pause"></button>
       </div>
     </div>
@@ -210,13 +232,21 @@
     <button class="inlineLink" id="method">View the equations</button></div>
   </section>
   <section class="paperSection">
+    <h2>Where the model ends</h2>
+    <div><p>The timing on the opening flight comes from the 100 kg reference run. Scroll distance compresses the long, slow part of the orbit. The days shown beside the altitude come from the same calculation as the simulator.</p>
+    <p>Below 120 km, the animation follows an illustrative sequence. The panels separate first, near 100 km. The main structure comes apart around 75–80 km. No temperature, fragment trajectory or survival probability is calculated.</p>
+    <a class="inlineLink" href="#reentry">See the breakup in 3D</a>
+    <a href="https://reentry.esoc.esa.int/home/recovereddebris" target="_blank" rel="noopener" class="inlineLink">ESA observations of spacecraft breakup ↗</a>
+    <a href="https://github.com/lostden/orbitlab" target="_blank" rel="noopener" class="inlineLink">Source code, data and tests on GitHub ↗</a></div>
+  </section>
+  <section class="paperSection">
     <h2>Sources &amp; credits</h2>
     <div class="creditLinks"><a href="https://www.pdas.com/bigtables.html" target="_blank" rel="noopener">U.S. Standard Atmosphere 1976 · PDAS</a>
       <a href="https://ssd.jpl.nasa.gov/astro_par.html" target="_blank" rel="noopener">Astrodynamic parameters · NASA JPL</a>
       <a href="https://reentry.esoc.esa.int/home/blog/ers-2-reentry" target="_blank" rel="noopener">Atmospheric reentry · ESA</a>
       <a href="https://eaglepubs.erau.edu/introductiontoaerospaceflightvehicles/chapter/astronautics/" target="_blank" rel="noopener">Orbital mechanics · Embry-Riddle</a>
       <p>Earth imagery by NASA Earth Observatory, NASA GIBS and Matt Eason. The spacecraft and its path are illustrations. Size, altitude and motion are exaggerated for visibility.</p>
-      <div><a href="maps/credits.txt">Image credits</a> · <a href="assets/Three-LICENSE.txt">Three.js</a> · <a href="assets/Inter-LICENSE.txt">Inter</a></div>
+      <div><a href="maps/credits.txt">Image credits</a> · <a href="assets/Three-LICENSE.txt">Three.js</a> · <a href="assets/Inter-LICENSE.txt">Inter</a> · <a href="assets/Newsreader-LICENSE.txt">Newsreader</a></div>
     </div>
   </section>
 </main>
@@ -225,8 +255,10 @@
 <script src="app.js"></script>
 <script src="plots.js"></script>
 <script src="three.min.js"></script>
-<script src="satellite.js"></script>
-<script src="space.js"></script>
-<script src="site.js"></script>
+<script src="satellite.js?v=2"></script>
+<script src="descent.js?v=2"></script>
+<script src="plasma.js?v=2"></script>
+<script src="space.js?v=2"></script>
+<script src="site.js?v=2"></script>
 </body>
 </html>
