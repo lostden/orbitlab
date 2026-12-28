@@ -75,6 +75,65 @@ function paintTrack(input) {
   input.style.setProperty("--fill",percent+"%");
 }
 
+
+// Tick spacing follows the starting altitude. The arrow and the playback
+// curve share the same interpolated state, including the final 120 km.
+function buildTape(){
+  const top=params.altitudeKm;
+  const step=top>500?20:top>250?10:5;
+  let ticks="";
+  for(let h=120;h<top;h+=step){
+    const y=tapeY(h);
+    const major=h===120||(h%(step*5)===0&&y<176);
+    ticks+='<path d="M'+(major?48:55)+' '+y+'H65" stroke="currentColor" opacity="'+(major?.86:.48)+'"/>';
+    if(major&&y>24)ticks+='<text x="42" y="'+(y+4)+'">'+h+'</text>';
+  }
+  $("altimeter").innerHTML=ticks+'<text x="42" y="14">'+top+'</text><path d="M48 10h17" stroke="currentColor"/><path id="needle" d="M51 0h21 M70 0l5 -3v6z" fill="var(--orange)" stroke="var(--orange)" stroke-width="2"/>';
+}
+function tapeY(h){return 10+180*(params.altitudeKm-h)/(params.altitudeKm-120);}
+let chartKey="altitudeKm";
+const measurements=document.querySelectorAll("[data-metric]");
+for(const button of measurements){
+  button.onclick=()=>{
+    chartKey=button.dataset.metric;
+    measurements.forEach(el=>el.setAttribute("aria-pressed",el===button));
+    drawChart();
+  };
+}
+
+const shortNames={altitudeKm:"Altitude",massKg:"Mass",areaM2:"Area",cd:"Drag",densityScale:"Density"};
+function units(key,value){
+  const f=fields[key];
+  return fmt(value,f.digits,0)+(f.unit?(f.unit==="×"?"":" ")+f.unit:"");
+}
+function chooseFactor(key){
+  $("variable").value=key;
+  renderStudy();
+}
+function setupInputs(open){
+  $("lab").classList.toggle("tuning",open);
+  for(const id of ["editBase","editSetup"])$(id).setAttribute("aria-expanded",open);
+}
+$("editSetup").onclick=() => {
+  const active=$("lab").classList.contains("tuning");
+  setupInputs(!active);
+  if(!active)$("preset").focus({preventScroll:true});
+  window.scrollTo(0,0);
+};
+$("editBase").onclick=() => {
+  setupInputs(true);
+  window.scrollTo(0,0);
+  $("preset").focus({preventScroll:true});
+};
+$("closeSetup").onclick=()=>{
+  setupInputs(false);
+  (inStudy?$("editBase"):$("editSetup")).focus({preventScroll:true});
+  window.scrollTo(0,0);
+};
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"&&!$("guide").open&&$("lab").classList.contains("tuning"))$("closeSetup").click();
+});
+
 // Exponential tracks let a slider span several orders of magnitude. Numeric
 // fields provide exact steps and the same bounds, including keyboard input.
 function refreshField(key,write=true) {
@@ -106,6 +165,8 @@ function initControls(){
       <input type="range" id="${key}Range" ${limits} aria-label="${f.name} slider">
       <div class="row limits"><span>${fmt(f.min,2,0)}${f.unit==="×"?"×":""}</span><span>${fmt(f.max,2,0)}${f.unit==="×"?"×":""}</span></div></div>`);
     $("variable").add(new Option(f.name,key));
+    const diagram=window.experimentDiagrams?.[key]||"";
+    $("factors").insertAdjacentHTML("beforeend",`<button type="button" data-factor="${key}" aria-label="${f.name}" aria-pressed="false">${diagram}<span>${shortNames[key]}</span></button>`);
     const input=$(key), range=$(key+"Range");
     if(f.log)range.onkeydown=e=>{
       const direction={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1}[e.key];
@@ -149,6 +210,9 @@ function initControls(){
       hint.onclick=e=>{e.preventDefault();showHelp();};
     }
   }
+  for(const btn of document.querySelectorAll("[data-factor]")){
+    btn.onclick=()=>chooseFactor(btn.dataset.factor);
+  }
   window.addEventListener("scroll",()=>$("help").hidden=true);
   document.addEventListener("keydown",e=>{if(e.key==="Escape")$("help").hidden=true;});
   document.addEventListener("pointerdown",e=>{if(!e.target.closest(".hint")) $("help").hidden=true;});
@@ -170,9 +234,11 @@ function update(){
   pause();
   result=OrbitModel.simulate(params);
   const total=result.lifetimeDays, u=unitFor(total);
+  buildTape();
   $("lifetime").innerHTML=withUnit(timeValue(total,u),u.name);
-  $("orbits").textContent=result.orbits<1?"Less than one orbit":numberOfOrbits(result.orbits)+" orbits to reentry";
+  $("orbits").textContent=result.orbits<1?"Less than one orbit":numberOfOrbits(result.orbits)+" orbits";
   $("endTime").textContent=duration(total);
+  $("inputResult").textContent=(inStudy?"Baseline lifetime":"Time to reentry")+" · "+duration(total);
   $("bc").innerHTML=withUnit(result.ballisticCoefficient<.01?result.ballisticCoefficient.toPrecision(2):fmt(result.ballisticCoefficient,2,0)," kg/m²");
   $("notice").textContent=warning(result);
   $("simulation").classList.toggle("uncertain",result.orbits<10);
@@ -195,6 +261,9 @@ function display(fraction){
   $("currentTime").textContent=(days===0?"0":timeValue(days,u))+" "+u.short;
   $("altitude").innerHTML=withUnit(fmt(state.altitudeKm,1),"km");
   $("speed").innerHTML=withUnit(fmt(state.speedKmS,3),"km/s");
+  $("needle").setAttribute("transform","translate(0 "+tapeY(state.altitudeKm)+")");
+  const [mantissa,power]=state.densityKgM3.toExponential(2).split("e");
+  $("density").innerHTML=mantissa+'×10<sup>'+Number(power)+'</sup><small>kg/m³</small>';
   $("period").innerHTML=withUnit(fmt(state.periodMin,1),"min");
   $("loss").innerHTML=v>=1000?withUnit(concise(v/1000),"km/day"):
     withUnit(v<1?concise(v):fmt(v,1),"m/day");
@@ -234,7 +303,7 @@ $("restart").onclick=()=>{pause();display(0);};
 $("seek").oninput=e=>{pause();display(e.target.valueAsNumber/10000);};
 $("preset").onchange=e=>loadPreset(e.target.value);
 $("reset").onclick=()=>loadPreset("small");
-$("metric").onchange=()=>drawChart();
+
 $("pin").onclick=()=>{
   pinned=pinned?null:{params:{...params},result};
   $("pin").setAttribute("aria-pressed",!!pinned);
@@ -245,10 +314,11 @@ $("pin").onclick=()=>{
 function showStudy(value){
   pause();
   inStudy=value;
+  setupInputs(false);
+  $("inputResult").textContent=(inStudy?"Baseline lifetime":"Time to reentry")+" · "+duration(result.lifetimeDays);
   $("simulation").hidden=value;
   $("study").hidden=!value;
-  $("studyTab").setAttribute("aria-pressed",value);
-  $("simulationTab").setAttribute("aria-pressed",!value);
+
   $("exportButton").title=value?"Download experiment table":"Download trajectory data";
   if(value)renderStudy();
   else {drawChart();display(progress);}

@@ -9,8 +9,8 @@
   <link rel="icon" type="image/svg+xml" href="mark.svg">
   <link rel="preload" as="font" type="font/woff2" href="assets/inter-latin.woff2" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="assets/newsreader.woff2" crossorigin>
-  <link rel="stylesheet" href="lab.css">
-  <link rel="stylesheet" href="site.css?v=2">
+  <link rel="stylesheet" href="lab.css?v=3">
+  <link rel="stylesheet" href="site.css?v=3">
 </head>
 <body data-page="overview">
 <header id="mast">
@@ -89,31 +89,34 @@
     </div>
   </section>
 </main>
-<main id="lab" hidden class="wrap dashboard">
-  <div class="labTitle row"><h1 id="labTitle">Simulator</h1><div class="actions"><button id="guideButton" data-icon="book">Model guide</button><button class="btn export" data-icon="download" id="exportButton">Export CSV</button></div></div>
+<main id="lab" hidden>
+  <div class="labTitle">
+    <h1 id="labTitle">Simulator</h1>
+    <div class="actions">
+      <button id="editSetup" aria-expanded="false" aria-controls="parameters" data-icon="tune">Inputs</button>
+      <button id="guideButton" data-icon="book">Model guide</button>
+      <button id="exportButton" data-icon="download">Export CSV</button>
+    </div>
+  </div>
   <section id="simulation" aria-label="Orbital decay simulation">
-    <div class="panel overview">
+    <div class="overview">
       <div class="scene">
         <div id="labStage" class="skySlot"></div>
-        <div class="viewSwitch"><button id="switchCamera" data-icon="orbit">Globe view</button><button class="restore" aria-label="Reset 3D view" title="Reset 3D view" data-icon="reset"></button>
+        <div class="viewSwitch">
+          <button id="switchCamera" data-icon="orbit">Globe view</button>
+          <button class="restore" aria-label="Reset 3D view" title="Reset 3D view" data-icon="reset"></button>
           <button id="expand" title="Expand simulation" aria-label="Expand simulation" aria-pressed="false">
             <svg class="icon" viewBox="0 0 24 24"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg>
           </button>
         </div>
         <div class="headline">
-          <div class="eyebrow"><i class="signal"></i>Estimated lifetime</div>
           <div class="lifetime" id="lifetime" aria-live="polite"></div>
-          <div id="orbits"></div>
+          <div class="orbitSummary"><span>Time to reentry</span><span id="orbits"></span></div>
         </div>
-        <dl class="telemetry">
-          <div><dt data-icon="altitude">Altitude</dt><dd id="altitude"></dd></div>
-          <div><dt data-icon="speed">Orbital speed</dt><dd id="speed"></dd></div>
-          <div><dt data-icon="down">Decay rate</dt><dd id="loss"></dd></div>
-          <div><dt data-icon="timer">Orbit period</dt><dd id="period"></dd></div>
-        </dl>
+        <svg id="altimeter" aria-hidden="true" viewBox="0 0 76 202"></svg>
       </div>
       <div class="player">
-        <button id="play" class="round" aria-label="Play simulation" title="Play simulation"><span data-icon="play"></span></button>
+        <button id="play" aria-label="Play simulation" title="Play simulation" data-icon="play"></button>
         <button id="restart" aria-label="Return to start" title="Return to start" data-icon="rewind"></button>
         <span class="clock" id="currentTime"></span>
         <input id="seek" type="range" min="0" max="10000" value="0" step="1" aria-label="Elapsed simulation time">
@@ -123,16 +126,18 @@
           <option value="2">2×</option><option value="5">5×</option>
         </select></label>
       </div>
+      <div class="telemetry" role="group" aria-label="Choose a measurement to plot">
+        <button data-metric="altitudeKm" aria-pressed="true"><span>Altitude</span><b id="altitude"></b></button>
+        <button data-metric="speedKmS" aria-pressed="false"><span>Orbital speed</span><b id="speed"></b></button>
+        <button data-metric="lossMDay" aria-pressed="false"><span>Decay rate</span><b id="loss"></b></button>
+        <button data-metric="periodMin" aria-pressed="false"><span>Orbit period</span><b id="period"></b></button>
+        <button data-metric="densityKgM3" aria-pressed="false"><span>Air density</span><b id="density"></b></button>
+      </div>
     </div>
-    <section class="panel plotCard">
+    <section class="plotCard" aria-labelledby="traceLabel">
       <div class="row plotHead">
-        <h2 data-icon="chart">Orbital decay</h2>
-        <div class="actions">
-          <label class="select"><select id="metric" aria-label="Plot variable">
-            <option value="altitudeKm">Altitude</option><option value="speedKmS">Orbital speed</option><option value="lossMDay">Decay rate</option><option value="densityKgM3">Air density</option><option value="periodMin">Orbit period</option>
-          </select></label>
-          <button id="pin" class="btn" data-icon="pin" title="Keep this curve on the chart while changing the parameters">Pin run</button>
-        </div>
+        <h2 id="traceLabel">Altitude over time</h2>
+        <button id="pin" data-icon="pin" title="Keep this curve while changing inputs" aria-pressed="false">Pin run</button>
       </div>
       <div class="comparison" id="comparison" hidden></div>
       <div class="plot" id="plot">
@@ -141,46 +146,57 @@
       </div>
     </section>
   </section>
-  <section id="study" class="panel" aria-labelledby="studyTitle" hidden>
-    <div class="row studyHead">
-      <h2 id="studyTitle" data-icon="flask">Lifetime experiments</h2>
-      <label class="select"><select id="variable" aria-label="Variable to change"></select></label>
+  <section id="study" aria-label="Compare lifetimes" hidden>
+    <div class="studySetup">
+      <span id="baseline"></span><button id="editBase" aria-expanded="false" aria-controls="parameters">Edit baseline</button>
     </div>
-    <p id="studyQuestion"></p>
-    <div class="plot" id="sweepPlot">
-      <svg id="sweepChart" role="img" aria-label="Lifetime under different initial conditions"></svg>
-      <div id="sweepTip" class="tooltip" hidden></div>
-    </div>
-    <p class="observation" id="finding"></p>
-    <div class="tableArea">
-      <table>
-        <thead><tr><th id="variableName"></th><th>Lifetime</th><th>vs. current</th><th>Orbits</th><th><span class="sr">Actions</span></th></tr></thead>
-        <tbody id="rows"></tbody>
-      </table>
+    <div class="factors" id="factors" role="group" aria-label="Variable to change"></div>
+    <select id="variable" hidden aria-label="Variable to change"></select>
+    <div class="studyBody">
+      <section class="figure" aria-labelledby="studyQuestion">
+        <h2 id="studyQuestion" aria-live="polite"></h2>
+        <div class="plot" id="sweepPlot">
+          <svg id="sweepChart" role="img" aria-label="Lifetime under different initial conditions"></svg>
+          <div id="sweepTip" class="tooltip" hidden></div>
+        </div>
+        <p id="finding"></p>
+      </section>
+      <section class="ledger" aria-labelledby="ledgerTitle">
+        <div class="row"><h2 id="ledgerTitle">Runs</h2><button id="loadRun">Open in simulator <span aria-hidden="true">↗</span></button></div>
+        <div class="tableArea">
+          <table>
+            <thead><tr><th id="variableName"></th><th>Lifetime</th><th title="Lifetime divided by baseline lifetime">Ratio</th><th>Orbits</th></tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <p class="tableNote" id="comparisonNote" aria-live="polite">Select a row to compare it with the baseline.</p>
+      </section>
     </div>
   </section>
-  <aside class="panel parameters" aria-labelledby="paramTitle" id="parameters">
+  <aside aria-labelledby="paramTitle" id="parameters">
     <div class="row">
-      <h2 data-icon="tune" id="paramTitle">Parameters</h2>
+      <h2 id="paramTitle">Initial conditions</h2>
       <button id="reset" data-icon="reset" title="Restore the default satellite and model settings">Reset</button>
     </div>
+    <div id="inputResult" aria-live="polite"></div>
     <div class="preset">
-      <label for="preset">Satellite preset</label>
-      <div class="select" data-icon="sat"><select id="preset">
+      <label class="sr" for="preset">Satellite preset</label>
+      <div class="select"><select id="preset">
         <option value="small">Small satellite</option>
         <option value="cube">3U CubeSat</option>
         <option value="imager">Earth imager</option>
         <option value="sail">Drag sail</option>
-        <option value="custom">Custom</option>
+        <option value="custom">Custom spacecraft</option>
       </select></div>
     </div>
     <div id="fields"></div>
     <div class="derived"><span>Ballistic coefficient</span><strong id="bc"></strong></div>
+    <button id="closeSetup">Done</button>
   </aside>
-  <div class="foot">
-    <span data-icon="info">Near-circular orbit · U.S. Standard Atmosphere 1976 · Reentry at 120 km</span>
+  <footer class="foot">
+    <span>Near-circular orbit &nbsp;·&nbsp; U.S. Standard Atmosphere 1976 &nbsp;·&nbsp; Reentry at 120 km</span>
     <span id="notice" role="status"></span>
-  </div>
+  </footer>
 </main>
 <dialog id="guide" aria-labelledby="guideTitle">
   <div class="row"><h2 id="guideTitle" data-icon="book">Model guide</h2><button aria-label="Close guide" data-icon="close" id="closeGuide"></button></div>
@@ -191,7 +207,7 @@
     <h3>Reading the simulation</h3>
     <p>Press play, drag the timeline or select a point on the chart. At 1× the full lifetime plays in 24 seconds. Drag the spacecraft to inspect it. Switch to Globe view to see the orbit shrink. Satellite size, altitude and motion are illustrated at exaggerated scales. The orbit ring shows the change in radius, and its marker shows a representative orbital phase. It does not track real locations. The readings change with time. The large number always shows the full lifetime.</p>
     <p>Use the number boxes for precise values. The mass, area and density sliders use logarithmic scales. Presets are illustrative designs. A warning flags cases under 10 revolutions as a practical caution for rapid decay.</p>
-    <p>Decay rate is the instantaneous altitude loss expressed per day, even where only minutes remain. The chart uses a logarithmic scale for density and decay rate. A pinned curve remains fixed until unpinned. CSV export includes the curves in view or the full experiment table.</p>
+    <p>Decay rate is the instantaneous altitude loss expressed per day, even where only minutes remain. Choose a reading below the playback bar to change the chart. Select a point on the curve to move to that time. For density and decay rate, the chart uses a logarithmic scale. In Experiments, select the factor to vary, then choose a point or row to compare with the baseline. The ratio divides that run’s lifetime by the baseline lifetime. A pinned curve remains fixed until unpinned. CSV export includes the curves in view or the full experiment table.</p>
     <h3>Physics of the descent</h3>
     <p>Drag removes energy from the orbit. As the orbit shrinks, the circular speed increases and the period falls. Denser air at lower altitudes accelerates the descent.</p>
     <div class="formula">a = R<sub>⊕</sub> + h &nbsp; &nbsp; v = √(μ / a)<br>B = m / (C<sub>D</sub> A) &nbsp; &nbsp; da/dt = −ρ √(μ a) / B</div>
@@ -252,13 +268,14 @@
 </main>
 <noscript>This interactive model needs JavaScript. <a href="orbitlab-report.pdf">Read the research report instead.</a></noscript>
 <script src="model.js"></script>
-<script src="app.js"></script>
-<script src="plots.js"></script>
+<script src="diagrams.js"></script>
+<script src="app.js?v=3"></script>
+<script src="plots.js?v=3"></script>
 <script src="three.min.js"></script>
 <script src="satellite.js?v=2"></script>
 <script src="descent.js?v=2"></script>
 <script src="plasma.js?v=2"></script>
-<script src="space.js?v=2"></script>
-<script src="site.js?v=2"></script>
+<script src="space.js?v=3"></script>
+<script src="site.js?v=3"></script>
 </body>
 </html>

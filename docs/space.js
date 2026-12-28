@@ -5,6 +5,7 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const canvas=$("cosmos"),root=$("sky");
+const phone=matchMedia("(max-width:630px)");
 const reduced=matchMedia("(prefers-reduced-motion: reduce)");
 const TAU=Math.PI*2;
 const bound=(x,l=0,h=1)=>Math.min(h,Math.max(l,x));
@@ -247,13 +248,16 @@ function draw(t){
     const sunX=aspect*k(small?.18:.363,.31,.178,.11,.18,.44,.753);
     sunAngle=Math.asin(bound((centerX*aspect-sunX)/radius,-.9,.9));
   }else if(mode==="research"||globe){
-    radius=Math.min(.325,aspect*.295);
-    if(mode==="research")radius=Math.min(.336,aspect*.316);
-    centerX=mode==="research"?.5:width<570?.66:.69;
-    top=(mode==="research"?.49:.435)-radius;
-    if(mode==="simulator"&&width<570){radius=Math.min(.213,aspect*.196);top=.495-radius;centerX=.687;}
-    if(mode==="simulator"&&document.body.classList.contains("cinema")&&aspect<1){
-      radius=.29*aspect;top=.535-radius;centerX=.50;
+    if(mode==="research"){
+      radius=Math.min(.336,aspect*.316);
+      centerX=.5;top=.49-radius;
+    }else{
+      // Leave room for the moving orbit at maximum altitude, as well as the
+      // camera controls and the calibrated tape along the right edge.
+      const portrait=phone.matches||aspect<1.23;
+      radius=portrait?Math.min(.235,aspect*.208):Math.min(.294,aspect*.139);
+      centerX=portrait?.474:.635;
+      top=(portrait?.621:.535)-radius;
     }
     longitude=.018+t*.0029+elapsed*.24;
     tilt=-.39+dy*.56;
@@ -264,17 +268,20 @@ function draw(t){
   }else{
     radius=aspect*1.18;
     centerX=.79;
-    top=.628;
+    top=.64;
     longitude=-.20+elapsed*.705+t*.00077;
     tilt=.76;
     flare=.69;
-    size=Math.min(.42*aspect,.865);
-    x=width<550?.722:.68;
-    y=.64-.282*Math.sqrt(alt/510);
+    size=Math.min(.427*aspect,1.02);
+    x=.628;
+    y=.68-.245*Math.sqrt(alt/650);
     if(document.body.classList.contains("cinema")){
       size=Math.min(.54*aspect,.91);
       x=.657;y=.68-.279*Math.sqrt(alt/490);
-      if(aspect<1){size=aspect*.88;x=.5;y=.693-.17*Math.sqrt(alt/490);top=.70;}
+      if(aspect<1.23||phone.matches){size=Math.min(aspect*.724,.75);x=.478;y=.70-.17*Math.sqrt(alt/580);top=.73;}
+    }
+    if(!document.body.classList.contains("cinema")&&phone.matches){
+      size=Math.min(.68*aspect,.69);x=.50;y=.748-.132*Math.sqrt(alt/510);top=.796;
     }
     pitch=.37;yaw=-.37;heading=.297;
   }

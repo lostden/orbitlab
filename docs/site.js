@@ -156,6 +156,7 @@
     $("expand").title=value?"Exit expanded view":"Expand simulation";
     $("expand").setAttribute("aria-label",$("expand").title);
     $("mast").inert=$("parameters").inert=value;
+    document.querySelectorAll("[data-metric]").forEach(button=>button.disabled=value);
     document.querySelectorAll(".plotCard,.labTitle").forEach(el=>el.inert=value);
   }
   $("expand").onclick=()=>expand(!document.body.classList.contains("cinema"));

@@ -31,21 +31,23 @@ function label(x,y,text,style="",anchor="middle"){
 }
 function axes(width,height,domain,xticks,yticks,xLabel,yLabel,log=false){
   const [xmin,xmax,ymin,ymax]=domain;
-  const left=Math.max(55,31+Math.max(...yticks.map(t=>tickText(t).length))*7.1), right=width-17;
-  const top=12,bottom=height-47;
+  const left=Math.max(48,27+Math.max(...yticks.map(t=>tickText(t).length))*7.3);
+  const right=width-Math.max(15,(tickText(xticks.at(-1)??xmax).length*3.8)+4);
+  const top=13,bottom=height-44;
   const transform=v=>log?Math.log10(v):v;
   const x=v=>left+(v-xmin)*(right-left)/(xmax-xmin);
   const y=v=>bottom-(transform(v)-transform(ymin))*(bottom-top)/(transform(ymax)-transform(ymin));
   const inverse=px=>xmin+clamp((px-left)/(right-left),0,1)*(xmax-xmin);
   let svg="";
   for(const t of xticks){
-    svg+=line(x(t),top,x(t),bottom);
+    svg+=line(x(t),bottom,x(t),bottom+4,'class="tick"');
     svg+=label(x(t),bottom+20,tickText(t));
   }
   for(const t of yticks){
     svg+=line(left,y(t),right,y(t));
-    svg+=label(left-11,y(t)+4,tickText(t),"","end");
+    svg+=label(left-9,y(t)+4,tickText(t),"","end");
   }
+  svg+=line(left,bottom,right,bottom);
   svg+=label((left+right)/2,height-3,xLabel,'class="axis"');
   svg+=label(0,0,yLabel,'class="axis" transform="translate(11 '+(top+bottom)/2+') rotate(-90)"');
   return {x,y,left,right,bottom,top,svg,inverse};
@@ -65,11 +67,12 @@ function drawChart(){
   }
   const w=$("plot").clientWidth, h=$("plot").clientHeight;
   if(!w||!h)return;
-  const key=$("metric").value,metric=metrics[key];
+  const key=chartKey,metric=metrics[key];
+  $("traceLabel").textContent=metric.label+" over time";
   const runs=pinned?[result,pinned.result]:[result];
   const maxDays=Math.max(...runs.map(r=>r.lifetimeDays));
   const unit=unitFor(maxDays), ux=maxDays/unit.scale;
-  const dx=niceStep(ux,Math.max(3,Math.floor((w-90)/86)));
+  const dx=niceStep(ux,Math.max(2,Math.floor((w-90)/86)));
   const xmax=dx*Math.ceil(ux/dx-1e-8);
   const bounds=runs.flatMap(r=>[r.points[0][key],r.points.at(-1)[key]]);
   const ymin=Math.min(...bounds), ymax=Math.max(...bounds);
@@ -83,21 +86,19 @@ function drawChart(){
     lo=key==="altitudeKm"?Math.max(0,120-(ymax-120)*.085):Math.floor(ymin/step)*step;
     hi=key==="altitudeKm"?ymax+(ymax-120)*.04:Math.ceil(ymax/step)*step;
     marks=ticks(lo,hi,step);
-    if(key==="altitudeKm")marks=marks.filter(t=>t>140||t<110);
+    if(key==="altitudeKm")marks=marks.filter(t=>t>120+(ymax-120)*.095);
   }
   const ax=axes(w,h,[0,xmax,lo,hi],ticks(0,xmax,dx),marks,"Elapsed time ("+unit.name+")",
     metric.label+" ("+metric.unit+(metric.log?", log":"")+")",metric.log);
   const x=d=>ax.x(d/unit.scale),y=ax.y;
   const path=plotLine(result,x,y,key);
   const endX=x(result.lifetimeDays);
-  let svg=`<defs><linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ff8b4e" stop-opacity=".22"/><stop offset="1" stop-color="#ffa378" stop-opacity=".015"/></linearGradient></defs>`;
-  svg+=ax.svg;
-  svg+=`<path d="${path} L${endX} ${ax.bottom} L${ax.left} ${ax.bottom}Z" fill="url(#shade)"/>`;
+  let svg=ax.svg;
   if(key==="altitudeKm"){
     svg+=line(ax.left,y(120),ax.right,y(120),'stroke="var(--peach)" stroke-opacity=".85" stroke-dasharray="6 5"');
-    svg+=label(ax.left+9,y(120)-8,"Reentry · 120 km",'class="reentry"',"start");
+    svg+=label(ax.left+6,y(120)-6,"120 km",'class="reentry"',"start");
   }
-  svg+=`<path d="${path}" stroke="var(--aqua)" stroke-linejoin="round" stroke-width="2.5" fill="none"/>`;
+  svg+=`<path d="${path}" stroke="var(--aqua)" stroke-linejoin="round" stroke-width="2.1" fill="none"/>`;
   if(pinned)svg+=`<path d="${plotLine(pinned.result,x,y,key)}" stroke="var(--blue)" stroke-width="2" stroke-dasharray="5 5" fill="none"/>`;
   svg+=`<circle r="4" cx="${endX}" cy="${y(result.points.at(-1)[key])}" fill="${key==="altitudeKm"?"var(--peach)":"var(--aqua)"}"/>
     <path id="cursorLine" stroke="var(--aqua)" opacity=".48" stroke-dasharray="4 4" fill="none"/>
@@ -171,29 +172,76 @@ function renderStudy(){
     const run=OrbitModel.simulate(settings);
     return {settings,value,days:run.lifetimeDays,n:run.orbits,ratio:run.lifetimeDays/result.lifetimeDays};
   });
-  const strong=studyData.some(row=>row.n<10);
-  const main=key==="altitudeKm"?"The thinner air at higher altitudes slows the descent. Equal changes in altitude can produce very different lifetime gains.":
-    key==="massKg"?"At a fixed area, lifetime is proportional to satellite mass. The same drag force slows a heavier satellite less.":
-    "Lifetime is inversely proportional to "+f.name.toLowerCase()+". Multiplying this input by a factor divides lifetime by the same factor.";
-  $("finding").textContent=main+(strong?" Values below 10 orbits indicate rapid descent and may be unreliable.":"");
-  $("studyQuestion").textContent="How does "+f.name.toLowerCase()+" affect time to 120 km? Each run holds the other four inputs fixed.";
-  $("variableName").textContent=f.name;
+  const names={altitudeKm:"Altitude",massKg:"Mass",areaM2:"Area",cd:"Drag coeff.",densityScale:"Density"};
+  $("variableName").textContent=names[key];
+  $("ledgerTitle").textContent=studyData.length+" runs";
+  $("baseline").innerHTML='<b>Baseline</b>'+Object.keys(fields).map(k=>
+    '<span>'+(k==="cd"?"C<sub>D</sub> ":"")+units(k,params[k])+(k==="densityScale"?" density":"")+'</span>'
+  ).join("");
+  for(const btn of document.querySelectorAll("[data-factor]")){
+    btn.setAttribute("aria-pressed",btn.dataset.factor===key);
+  }
   $("rows").innerHTML=studyData.map((row,i)=>{
     const current=row.value===base;
-    return `<tr class="${current?"active":""}">
-      <td>${fmt(row.value,f.digits,0)} ${f.unit}</td>
+    const name=units(key,row.value);
+    return `<tr data-index="${i}" class="${current?"active":""}">
+      <td><button data-row="${i}" aria-label="Compare ${f.name.toLowerCase()} ${name}${current?", baseline":""}" aria-pressed="false">${name}${current?'<span class="ref">Base</span>':""}</button></td>
       <td>${duration(row.days)}</td>
-      <td>${fmt(row.ratio,row.ratio<.01?4:2)}×</td>
-      <td>${numberOfOrbits(row.n)}</td>
-      <td>${current?"Current":'<button data-row="'+i+'">Load</button>'}</td></tr>`;
+      <td>${row.ratio<.001||row.ratio>=1e4?row.ratio.toExponential(1):fmt(row.ratio,row.ratio<.01?4:2)}×</td>
+      <td>${numberOfOrbits(row.n)}</td></tr>`;
   }).join("");
+  // Compare against a concrete change. When a control is close to an end
+  // stop, choose a neighbour on the other side of the reference.
+  const wanted=key==="altitudeKm"?base+50:base*2;
+  const target=wanted<=f.max?wanted:(key==="altitudeKm"?base-50:base*.5);
+  const other=studyData.filter(d=>d.value!==base);
+  const best=other.reduce((a,b)=>Math.abs(b.value-target)<Math.abs(a.value-target)?b:a);
+  selectRun(studyData.indexOf(best));
+}
+
+let selectedRun=0;
+function selectRun(index){
+  selectedRun=index;
+  const key=$("variable").value, ref=result.lifetimeDays,row=studyData[index];
+  const change=row.days-ref, higher=change>0;
+  const delta=Math.abs(change),u=unitFor(delta),amount=delta/u.scale;
+  const length=(amount>=1e4?timeValue(delta,u):fmt(amount,amount>=10?1:2,0))+" "+u.name;
+  const value=units(key,row.value);
+  const measure=value.replace(" "," ");
+  const setting={
+    altitudeKm:"At "+measure,
+    massKg:"At "+measure,
+    areaM2:"With "+measure+" facing the airflow",
+    cd:"With a drag coefficient of "+measure,
+    densityScale:"At "+measure+" the reference density"
+  }[key];
+  const explanation={
+    altitudeKm:"Higher orbits pass through thinner air. The satellite loses less energy to drag on each revolution.",
+    massKg:"With the same area and orbit, the drag force stays the same. A heavier satellite decelerates more slowly.",
+    areaM2:"A larger cross section intercepts more air. Doubling the exposed area halves the modeled lifetime.",
+    cd:"The drag coefficient scales the force from the airflow. Doubling it halves the modeled lifetime.",
+    densityScale:"The density multiplier applies at every altitude. Twice the density means twice the drag at the same speed."
+  }[key];
+  const conclusion=higher?" stays in orbit <em>"+length+" longer":" reenters <em>"+length+" sooner";
+  $("studyQuestion").innerHTML=delta?setting+", the satellite"+conclusion+"</em>.":
+    "The baseline satellite stays in orbit for <em>"+duration(ref)+"</em>.";
+  $("comparisonNote").innerHTML=delta?"<b>"+value+"</b> &nbsp; "+duration(row.days)+" vs. "+duration(ref)+" at baseline.":"This is the baseline for all "+studyData.length+" runs.";
+  $("finding").textContent=explanation+(studyData.some(d=>d.n<10)?" Estimates below ten orbits are unreliable.":"")+(studyData.some(d=>d.days>3652.5)?" Results beyond ten years assume the same atmosphere throughout.":"");
+  for(const element of document.querySelectorAll("#rows [data-row]")){
+    const active=Number(element.dataset.row)===index;
+    element.setAttribute("aria-pressed",active);
+    element.closest("tr").classList.toggle("selected",active);
+  }
+  $("loadRun").title="Open "+value+" in the simulator";
   drawStudy();
 }
 $("rows").onclick=e=>{
-  const button=e.target.closest("[data-row]");
-  if(!button)return;
-  params={...studyData[button.dataset.row].settings};
-  $("preset").value="custom";
+  const row=e.target.closest("tr[data-index]");
+  if(row)selectRun(Number(row.dataset.index));
+};
+$("loadRun").onclick=()=>{
+  params={...studyData[selectedRun].settings};
+  $("preset").value=Object.keys(presets).find(k=>Object.keys(fields).every(f=>params[f]===presets[k][f]))||"custom";
   Object.keys(fields).forEach(k=>refreshField(k));
   update();
   location.hash="simulator";
@@ -206,35 +254,75 @@ function drawStudy(){
   const times=studyData.map(row=>row.days/unit.scale);
   const a=Math.min(...times),b=Math.max(...times);
   const log=b/a>25;
-  const step=niceStep(max-min,Math.max(3,Math.floor((w-70)/70)));
+  // Label sampled inputs, beginning with the current setting. Keep space
+  // between labels by checking them against the available plot width.
+  const xMarks=[params[key]];
+  const room=Math.max(120,w-106);
+  const values=studyData.map(d=>d.value);
+  for(const v of [studyData[selectedRun].value,min,max,...values]){
+    if(xMarks.every(t=>Math.abs(t-v)*room/(max-min)>Math.max(38,(tickText(t).length+tickText(v).length)*3.8+12))){
+      xMarks.push(v);
+    }
+  }
+  xMarks.sort((a,b)=>a-b);
   let lo=0,hi,marks;
   if(log){
     const low=Math.floor(Math.log10(a)),high=Math.ceil(Math.log10(b));
     lo=10**low;hi=10**high;
     marks=ticks(low,high,Math.ceil((high-low)/5)).map(v=>10**v);
   }else{
-    const dy=niceStep(b,5);
-    hi=Math.ceil(b/dy)*dy;
+    const dy=niceStep(b*1.08,5);
+    hi=Math.ceil(b*1.08/dy)*dy;
     marks=ticks(0,hi,dy);
   }
-  const ax=axes(w,h,[min,max,lo,hi],ticks(min,max,step),marks,f.name+(f.unit?" ("+f.unit+")":""),
-    "Lifetime ("+unit.name+(log?", log":"")+")",log);
+  const ax=axes(w,h,[min,max,lo,hi],xMarks,marks,f.name+(f.unit?" ("+f.unit+")":""),
+    "Lifetime ("+unit.name+(log?", log scale":"")+")",log);
   const {x,y}=ax;
   const coords=studyData.map((row,i)=>[x(row.value),y(times[i])]);
-  let svg=ax.svg+`<polyline points="${coords.map(p=>p.join(",")).join(" ")}" fill="none" stroke="var(--aqua)" stroke-width="2.5"/>`;
+  const ref=studyData.findIndex(row=>row.value===params[key]);
+  const start=Math.min(ref,selectedRun),end=Math.max(ref,selectedRun);
+  const path=points=>points.map(p=>p.join(",")).join(" ");
+  let svg=ax.svg+`<polyline points="${path(coords)}" fill="none" stroke="#a0afc5" stroke-width="1.7"/>`;
+  if(start!==end)svg+=`<polyline points="${path(coords.slice(start,end+1))}" fill="none" stroke="var(--trace)" stroke-width="2.5"/>`;
+  let labels="";
+  const placed=[];
   coords.forEach(([cx,cy],i)=>{
-    const current=studyData[i].value===params[key];
-    svg+=`<circle cx="${cx}" cy="${cy}" r="${current?6:4}" fill="${current?"var(--aqua)":"var(--panel)"}" stroke="${current?"#fff":"var(--aqua)"}" stroke-width="2"/>`;
+    const base=i===ref,selected=i===selectedRun;
+    const ink=selected?"var(--trace)":base?"var(--ink)":"#aab8ca";
+    if(base||selected){
+      svg+=line(cx,cy,cx,ax.bottom,'stroke="'+ink+'" opacity=".55" stroke-dasharray="3 4"');
+      const name=duration(studyData[i].days);
+      const half=name.length*3.65;
+      const center=clamp(cx,ax.left+half,w-half-4);
+      const candidates=[-16,26,-34,44,-52,62].map(offset=>cy+offset)
+        .filter(y=>y>=ax.top && y<=ax.bottom-2);
+      const free=y=>placed.every(([x0,y0,pad])=>Math.abs(x0-center)>half+pad+9||Math.abs(y0-y)>21);
+      const clear=y=>coords.every(([x0,y0])=>Math.abs(x0-center)>half+3||Math.abs(y-4-y0)>11);
+      const ty=candidates.find(y=>free(y)&&clear(y))??candidates.find(free)??candidates[0];
+      if(Math.abs(ty-cy)>29){
+        svg+=line(cx,cy,center,ty-4,'stroke="'+ink+'" opacity=".5"');
+      }
+      placed.push([center,ty,half]);
+      labels+=label(center,ty,name,'class="direct'+(base&&!selected?" base":"")+'"');
+    }
+    svg+=`<circle cx="${cx}" cy="${cy}" r="${base||selected?5.5:3.8}" fill="${base||selected?ink:"var(--sky)"}" stroke="${ink}" stroke-width="1.7"/>`;
+    if(selected)svg+=`<circle cx="${cx}" cy="${cy}" r="9" stroke="${ink}" opacity=".75" fill="none"/>`;
   });
-  $("sweepChart").innerHTML=svg;
+  $("sweepChart").innerHTML=svg+labels;
+  $("sweepChart").setAttribute("aria-label",f.name+" against lifetime. "+$("studyQuestion").textContent+" Values and controls follow in the runs table.");
   $("sweepTip").hidden=true;
   sweepAxis=coords;
 }
-$("sweepChart").onpointermove=e=>{
+function nearestRun(e){
   const [px]=pointerPosition(e,$("sweepChart"));
-  const index=sweepAxis.reduce((closest,p,i)=>Math.abs(p[0]-px)<Math.abs(sweepAxis[closest][0]-px)?i:closest,0);
-  const row=studyData[index],f=fields[$("variable").value];
-  tooltip($("sweepTip"),row.value+" "+f.unit+"<br><b>"+duration(row.days)+"</b>",$("sweepPlot"),...sweepAxis[index]);
+  return sweepAxis.reduce((closest,p,i)=>Math.abs(p[0]-px)<Math.abs(sweepAxis[closest][0]-px)?i:closest,0);
+}
+$("sweepChart").onclick=e=>{if(sweepAxis)selectRun(nearestRun(e));};
+$("sweepChart").onpointermove=e=>{
+  if(!sweepAxis||e.pointerType==="touch")return;
+  const index=nearestRun(e);
+  const row=studyData[index];
+  tooltip($("sweepTip"),units($("variable").value,row.value)+"<br><b>"+duration(row.days)+"</b>",$("sweepPlot"),...sweepAxis[index]);
 };
 $("sweepChart").onpointerleave=()=>$("sweepTip").hidden=true;
 

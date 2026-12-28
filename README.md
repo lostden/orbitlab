@@ -8,7 +8,9 @@
 
 1. Choose **Small satellite** and pin the reference curve. The initial altitude is 400 km, mass is 100 kg, projected area is 1 m² and drag coefficient is 2.2.
 2. Double the projected area. The estimated lifetime drops from 187.1 days to 93.5 days. Try doubling the density instead.
-3. Open **Experiments** to vary a single input. Load any row into the simulator, scrub the timeline or export a CSV.
+3. Open [Experiments](https://lostden.github.io/orbitlab/#experiments) and choose the variable to investigate. Click a point or a row to compare it against the baseline. **Open in simulator** carries that configuration into the flight view.
+
+In **Simulator**, select a reading beneath the spacecraft to change the chart. Click the curve or scrub the timeline to inspect the spacecraft at that time. The altitude scale, spacecraft and readings use the same sample. On smaller screens **Inputs** opens the editor. On **Experiments**, use **Edit baseline** to change the reference run.
 
 ![Controlled simulations of the effects of altitude, area and density](experiments/lifetime.svg)
 
@@ -60,3 +62,9 @@ The procedural [satellite](docs/satellite.js) and [Earth renderer](docs/space.js
 - [NASA Open MCT](https://github.com/nasa/openmct) informed the shared time reference for the altitude and elapsed-time displays. All values on this site come from the educational model or the labelled animation.
 
 The last two projects are design references. The page loads neither library and makes no requests to external services during the animation.
+
+### Interactive figures
+
+The [lab](docs/app.js) uses the existing model and [local SVG renderer](docs/plots.js). Only the current chart is drawn. The playback marker moves without rebuilding the curve. The experiment diagram, numeric comparison and table all refer to the same selected row. The altitude scale in the flight view spans 120 km to the chosen initial altitude. Drag controls use a linear or logarithmic scale, with a numeric field for precise adjustments.
+
+[Interface Design](https://github.com/Dammyjay93/interface-design) informed the layout and controls. The [D3 Data Visualization skill](https://github.com/openai/plugins/tree/main/plugins/build-web-data-visualization/skills/d3-data-visualization) informed the annotations, responsive chart measurements and linked table selection. The site uses its own SVG code and has no D3 runtime dependency.
